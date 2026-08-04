@@ -5,15 +5,31 @@
   "version": "0.1.0-dev",
   "publisher": "memsys-lizi",
   "license": "MIT",
-  "engines": { "vscode": "^1.100.0" },
-  "categories": ["Programming Languages", "Other"],
-  "activationEvents": ["workspaceContains:**/*.dui.tsx"],
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/*.dui.tsx"
+  ],
   "main": "./dist/extension.cjs",
   "contributes": {
     "commands": [
-      { "command": "duinative.check", "title": "DuiNative: Check UI" },
-      { "command": "duinative.build", "title": "DuiNative: Build UI" },
-      { "command": "duinative.preview", "title": "DuiNative: Preview Current UI" }
+      {
+        "command": "duinative.check",
+        "title": "DuiNative: Check UI"
+      },
+      {
+        "command": "duinative.build",
+        "title": "DuiNative: Build UI"
+      },
+      {
+        "command": "duinative.preview",
+        "title": "DuiNative: Preview Current UI"
+      }
     ],
     "configuration": {
       "title": "DuiNative",

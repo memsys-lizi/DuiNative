@@ -18,4 +18,19 @@ DuiNative 分开管理二进制文件格式、运行时 API、组件 API、模�
 
 `0.x-dev` 表示 Windows Mono 公共接口尚未冻结。达到路线文档描述的当前电脑可用链路后即可发布 `1.0.0`，不再要求全平台人工验收文件。自动检查用于保护代码质量，但测试数量本身不是版本目标。
 
+## 统一修改版本号
+
+版本的唯一来源是 `eng/version.json`。不要手工逐个修改 npm、NuGet、UMM、CMake 和 Showcase 文件；那样很容易让玩家安装到互不兼容的包。
+
+例如准备 `1.0.0` 时执行：
+
+```powershell
+pnpm set-version 1.0.0
+pnpm check:version
+```
+
+第一条命令会同步 npm 包、C# 程序集、VS Code/Rider 插件、原生库、共享宿主、Showcase 依赖和文档中的当前版本。第二条命令逐项核对这些位置；有一个遗漏就返回失败。
+
+`eng/package-developer.ps1` 和 `eng/package-adofai.ps1` 也从同一个文件读取版本。每个开发者整合包使用带版本的独立暂存目录，只复制当前版本文件，避免把旧 `.tgz` 或 `.nupkg` 混入新发布包。
+
 任何二进制格式变更都必须同时提供：旧文件读取测试、损坏输入测试、版本错误提示和迁移说明。任何性能优化都必须保留等价手写 Dear ImGui 基线数据。

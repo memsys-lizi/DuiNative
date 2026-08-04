@@ -6,12 +6,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($Root)) { $Root = Split-Path -Parent $PSScriptRoot }
+$versionInfo = Get-Content -Raw -LiteralPath (Join-Path $Root 'eng/version.json') | ConvertFrom-Json
+$packageVersion = [string]$versionInfo.version
 
 $artifactRoot = Join-Path $Root 'artifacts'
 $npmOutput = Join-Path $artifactRoot 'npm'
 $nugetOutput = Join-Path $artifactRoot 'nuget'
 $editorOutput = Join-Path $artifactRoot 'editors'
-$sdkOutput = Join-Path $artifactRoot 'DuiNative.WindowsMono.SDK'
+$sdkOutput = Join-Path $artifactRoot "DuiNative.WindowsMono.SDK-$packageVersion"
 
 New-Item -ItemType Directory -Path $npmOutput,$nugetOutput,$editorOutput,$sdkOutput -Force | Out-Null
 
@@ -58,8 +60,9 @@ $sdkRuntime = Join-Path $sdkOutput 'runtime'
 $sdkDocs = Join-Path $sdkOutput 'Doc'
 New-Item -ItemType Directory -Path $sdkNpm,$sdkNuget,$sdkEditor,$sdkRuntime,$sdkDocs -Force | Out-Null
 
-Get-ChildItem -LiteralPath $npmOutput -Filter '*.tgz' -File | Copy-Item -Destination $sdkNpm -Force
-Get-ChildItem -LiteralPath $nugetOutput -Filter '*.nupkg' -File | Copy-Item -Destination $sdkNuget -Force
+Copy-Item -LiteralPath (Join-Path $npmOutput "duinative-native-$packageVersion.tgz") -Destination $sdkNpm -Force
+Copy-Item -LiteralPath (Join-Path $npmOutput "duinative-compiler-$packageVersion.tgz") -Destination $sdkNpm -Force
+Get-ChildItem -LiteralPath $nugetOutput -Filter "*.$packageVersion.nupkg" -File | Copy-Item -Destination $sdkNuget -Force
 Get-ChildItem -LiteralPath $editorOutput -Filter '*.vsix' -File | Copy-Item -Destination $sdkEditor -Force
 Copy-Item -LiteralPath (Join-Path $artifactRoot 'adofai/windows-x64/DuiNative.Host.v1-windows-x64.zip') -Destination $sdkRuntime -Force
 Copy-Item -LiteralPath (Join-Path $artifactRoot 'adofai/windows-x64/DuiNative.ADOFAI.Showcase.zip') -Destination $sdkRuntime -Force
@@ -78,11 +81,11 @@ $files = Get-ChildItem -LiteralPath $sdkOutput -File -Recurse | ForEach-Object {
 }
 [ordered]@{
     name = 'DuiNative Windows Unity Mono Developer SDK'
-    version = '0.1.0-dev'
+    version = $packageVersion
     files = @($files)
 } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $sdkOutput 'manifest.json') -Encoding utf8
 
-$archive = Join-Path $artifactRoot 'DuiNative.WindowsMono.SDK-0.1.0-dev.zip'
+$archive = Join-Path $artifactRoot "DuiNative.WindowsMono.SDK-$packageVersion.zip"
 Compress-Archive -Path (Join-Path $sdkOutput '*') -DestinationPath $archive -CompressionLevel Optimal -Force
 Write-Host "Developer SDK is ready: $archive"
 Write-Host 'This script does not deploy a Mod or launch the game.'

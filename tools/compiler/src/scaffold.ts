@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { DUI_TOOL_VERSION } from "./version.js";
 
 export async function createProject(directory: string): Promise<void> {
   const root = path.resolve(directory);
@@ -43,7 +44,7 @@ export async function initializeProject(directory: string, normalizePackageManag
     rootDir: "UI",
     outDir: "obj/dui",
     packId: path.basename(root),
-    version: "0.1.0-dev",
+    version: DUI_TOOL_VERSION,
     assetsDir: "Assets",
   }, null, 2) + "\n");
   await writeNew(path.join(root, "tsconfig.json"), JSON.stringify({
@@ -136,8 +137,8 @@ async function mergePackageJson(root: string, normalizePackageManager: boolean):
   scripts["dui:build"] ??= "dui build";
   scripts["dui:dev"] ??= "dui dev";
   const dependencies = asRecord(value.devDependencies);
-  dependencies["@duinative/compiler"] ??= "0.1.0-dev";
-  dependencies["@duinative/native"] ??= "0.1.0-dev";
+  dependencies["@duinative/compiler"] ??= DUI_TOOL_VERSION;
+  dependencies["@duinative/native"] ??= DUI_TOOL_VERSION;
   dependencies.typescript ??= "npm:@typescript/typescript6@6.0.2";
   value.name ??= path.basename(root).toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
   value.private ??= true;

@@ -8,6 +8,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($Root)) { $Root = Split-Path -Parent $PSScriptRoot }
+$versionInfo = Get-Content -Raw -LiteralPath (Join-Path $Root 'eng/version.json') | ConvertFrom-Json
+$packageVersion = [string]$versionInfo.version
 $hostProject = Join-Path $Root 'examples/ADOFAI/DuiNative.Host.v1/DuiNative.Host.v1.csproj'
 $showcaseProject = Join-Path $Root 'examples/ADOFAI/DuiNative.ADOFAI.Showcase/DuiNative.ADOFAI.Showcase.csproj'
 $hostBin = Join-Path $Root "examples/ADOFAI/DuiNative.Host.v1/bin/$Configuration"
@@ -42,7 +44,7 @@ Copy-Item -LiteralPath (Join-Path $showcaseBin 'UI') -Destination $showcaseStage
 $manifest = [ordered]@{
     formatVersion = 1
     apiHost = 'DuiNative.Host.v1'
-    version = '0.1.0-dev'
+    version = $packageVersion
     platform = 'windows-x64'
     files = [ordered]@{
         host = @(Get-ChildItem $hostStage -File -Recurse | ForEach-Object { $_.FullName.Substring($hostStage.Length + 1).Replace('\','/') })

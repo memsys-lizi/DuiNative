@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { compileDuiFile } from "./compiler.js";
 import { writeDuib } from "./binary.js";
+import { DUI_TOOL_VERSION } from "./version.js";
 
 export interface DuiConfig {
   readonly rootDir: string;
@@ -24,7 +25,7 @@ export async function loadConfig(cwd: string): Promise<DuiConfig> {
     rootDir: path.resolve(cwd, user.rootDir ?? "UI"),
     outDir: path.resolve(cwd, user.outDir ?? "obj/dui"),
     packId: user.packId ?? path.basename(cwd),
-    version: user.version ?? "0.1.0-dev",
+    version: user.version ?? DUI_TOOL_VERSION,
     assetsDir: path.resolve(cwd, user.assetsDir ?? "Assets"),
   };
 }
@@ -59,7 +60,7 @@ export async function buildProject(
   const outputs: string[] = [];
   const cachePath = path.join(cwd, ".dui-cache", "build.json");
   const oldCache = writeOutputs ? await readCache(cachePath) : emptyCache();
-  const nextCache: BuildCache = { formatVersion: 1, compilerVersion: "0.1.0-dev", files: {} };
+  const nextCache: BuildCache = { formatVersion: 1, compilerVersion: DUI_TOOL_VERSION, files: {} };
   if (writeOutputs) await mkdir(config.outDir, { recursive: true });
   for (const file of files) {
     const relative = path.relative(config.rootDir, file).replace(/\.dui\.tsx$/i, ".duib");

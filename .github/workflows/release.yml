@@ -9,8 +9,25 @@ on:
 
 jobs:
   validate-version:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Show requested release version
-        run: echo "Preparing DuiNative ${{ inputs.version }} for the Windows Unity Mono scope."
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.20.0
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.18.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Apply requested version to every package
+        env:
+          DUI_RELEASE_VERSION: ${{ inputs.version }}
+        run: node eng/set-version.mjs "$env:DUI_RELEASE_VERSION"
+      - name: Check version consistency and compiler build
+        run: |
+          node eng/check-version.mjs
+          pnpm build
+      - name: Explain local release step
+        run: echo "Version metadata for DuiNative ${{ inputs.version }} is consistent. The Windows Mono SDK is produced on the configured ADOFAI build computer."

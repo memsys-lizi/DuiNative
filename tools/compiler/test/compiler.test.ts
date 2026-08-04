@@ -7,6 +7,7 @@ import { compileDuiSource } from "../src/compiler.js";
 import { readDuib, writeDuib } from "../src/binary.js";
 import { DuiCompileError } from "../src/diagnostics.js";
 import { createProject, initializeProject } from "../src/scaffold.js";
+import { DUI_TOOL_VERSION } from "../src/version.js";
 
 test("compiles TSX, local state, bindings and CSS", () => {
   const result = compileDuiSource(`
@@ -150,7 +151,7 @@ test("init creates a portable editor project and preserves existing scripts", as
     assert.deepEqual(config.include, ["UI/**/*.dui.tsx", "obj/dui/**/*.d.ts"]);
     assert.equal(packageJson.scripts.build, "dotnet build");
     assert.equal(packageJson.scripts["dui:check"], "dui check");
-    assert.equal(packageJson.devDependencies["@duinative/native"], "0.1.0-dev");
+    assert.equal(packageJson.devDependencies["@duinative/native"], DUI_TOOL_VERSION);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

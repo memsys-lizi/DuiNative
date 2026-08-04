@@ -17,6 +17,8 @@
     "test": "pnpm -r --workspace-concurrency=4 test",
     "test:portable": "node eng/test-portable-project.mjs",
     "check:docs": "node eng/check-doc-links.mjs",
+    "check:version": "node eng/check-version.mjs",
+    "set-version": "node eng/set-version.mjs",
     "generate-sbom": "node eng/generate-sbom.mjs",
     "clean": "pnpm -r clean"
   }

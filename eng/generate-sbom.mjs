@@ -4,6 +4,7 @@ import path from "node:path";
 import process from "node:process";
 
 const root = path.resolve(import.meta.dirname, "..");
+const versionInfo = JSON.parse(readFileSync(path.join(root, "eng", "version.json"), "utf8"));
 const pnpmLicenses = JSON.parse(execSync("pnpm licenses list --json", {
   cwd: root,
   encoding: "utf8",
@@ -41,7 +42,7 @@ const sbom = {
   version: 1,
   metadata: {
     timestamp: new Date().toISOString(),
-    component: { type: "framework", name: "DuiNative", version: "0.1.0-dev", licenses: [{ license: { id: "MIT" } }] },
+    component: { type: "framework", name: "DuiNative", version: versionInfo.version, licenses: [{ license: { id: "MIT" } }] },
   },
   components: [...components.values()].sort((a, b) => a.purl.localeCompare(b.purl)),
 };
