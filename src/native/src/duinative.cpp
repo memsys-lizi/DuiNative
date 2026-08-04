@@ -136,6 +136,36 @@ void dui_surface_end() {
     ImGui::End();
 }
 
+uint8_t dui_virtual_list_begin(
+    const char* stable_id,
+    float x,
+    float y,
+    float width,
+    float height,
+    float content_height,
+    float* content_x,
+    float* content_y,
+    float* scroll_y) {
+    ImGui::SetCursorScreenPos(ImVec2(x, y));
+    ImGui::SetNextWindowContentSize(ImVec2(0.0F, content_height));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0F, 0.0F));
+    const auto visible = ImGui::BeginChild(
+        stable_id == nullptr ? "##DuiNative.VirtualList" : stable_id,
+        ImVec2(width, height),
+        ImGuiChildFlags_None,
+        ImGuiWindowFlags_NoBackground);
+    ImGui::PopStyleVar();
+    const auto origin = ImGui::GetCursorScreenPos();
+    if (content_x != nullptr) *content_x = origin.x;
+    if (content_y != nullptr) *content_y = origin.y;
+    if (scroll_y != nullptr) *scroll_y = ImGui::GetScrollY();
+    return visible ? 1 : 0;
+}
+
+void dui_virtual_list_end() {
+    ImGui::EndChild();
+}
+
 void dui_set_cursor(float x, float y) {
     ImGui::SetCursorScreenPos(ImVec2(x, y));
 }

@@ -18,6 +18,11 @@ public sealed class ShowcaseModel
         Metrics.Add(new ShowcaseMetric(1, "运行时", "C# / Yoga / Dear ImGui"));
         Metrics.Add(new ShowcaseMetric(2, "脚本引擎", "玩家端无 JavaScript"));
         Metrics.Add(new ShowcaseMetric(3, "列表更新", "按稳定 id 复用节点"));
+        LogEntries = new DuiList<ShowcaseLogEntry>();
+        for (var index = 0; index < 200; index++)
+        {
+            LogEntries.Add(new ShowcaseLogEntry(index, "虚拟列表项目 " + index));
+        }
     }
 
     [DuiValue] public DuiSignal<bool> Enabled { get; }
@@ -27,6 +32,7 @@ public sealed class ShowcaseModel
     [DuiValue] public DuiSignal<string> AccentColor { get; }
     [DuiValue] public DuiSignal<string> Status { get; }
     [DuiValue] public DuiList<ShowcaseMetric> Metrics { get; }
+    [DuiValue] public DuiList<ShowcaseLogEntry> LogEntries { get; }
 
     [DuiCommand]
     public void SetEnabled(bool value)
@@ -64,6 +70,18 @@ public sealed class ShowcaseModel
     {
         Status.Value = "演示配置已经导出";
     }
+}
+
+public sealed class ShowcaseLogEntry
+{
+    public ShowcaseLogEntry(int id, string message)
+    {
+        Id = id;
+        Message = message;
+    }
+
+    [DuiValue] public int Id { get; }
+    [DuiValue] public string Message { get; }
 }
 
 public sealed class ShowcaseMetric

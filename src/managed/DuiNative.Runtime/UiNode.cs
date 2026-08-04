@@ -180,6 +180,8 @@ internal static class DuiPropertyMetadata
             case "display":
             case "visible":
             case "when":
+            case "__virtual-offset-y":
+            case "__virtual-row-height":
             case "width":
             case "height":
             case "class":

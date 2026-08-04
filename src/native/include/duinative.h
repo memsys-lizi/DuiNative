@@ -62,6 +62,17 @@ DUINATIVE_API uint8_t dui_wants_capture_mouse(void);
 DUINATIVE_API uint8_t dui_wants_capture_keyboard(void);
 DUINATIVE_API uint8_t dui_surface_begin(const char* stable_id, float x, float y, float width, float height);
 DUINATIVE_API void dui_surface_end(void);
+DUINATIVE_API uint8_t dui_virtual_list_begin(
+    const char* stable_id,
+    float x,
+    float y,
+    float width,
+    float height,
+    float content_height,
+    float* content_x,
+    float* content_y,
+    float* scroll_y);
+DUINATIVE_API void dui_virtual_list_end(void);
 DUINATIVE_API void dui_set_cursor(float x, float y);
 DUINATIVE_API void dui_push_id(int32_t id);
 DUINATIVE_API void dui_pop_id(void);

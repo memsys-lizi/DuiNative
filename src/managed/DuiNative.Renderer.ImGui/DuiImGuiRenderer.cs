@@ -76,19 +76,27 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         }
     }
 
-    private void RenderNode(UiNode node)
+    private void RenderNode(UiNode node, float offsetX = 0, float offsetY = 0)
     {
         if (!IsVisible(node))
         {
             return;
         }
 
-        var rect = node.Layout;
+        var rect = Offset(node.Layout, offsetX, offsetY);
         _native.PushId(node.Id);
         _native.DrawFilledRect(rect.X, rect.Y, rect.Right, rect.Bottom, Background(node), Radius(node));
         if (NeedsBorder(node.Type))
         {
             _native.DrawRect(rect.X, rect.Y, rect.Right, rect.Bottom, Border(node), Radius(node), BorderWidth(node));
+        }
+
+        if (node.Type == "VirtualList")
+        {
+            RenderVirtualList(node, rect);
+            node.VisualDirty = false;
+            _native.PopId();
+            return;
         }
 
         switch (node.Type)
@@ -100,41 +108,64 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
                 DrawText(node, rect.X + 4, rect.Y + 3);
                 break;
             case "Button":
-                DrawButton(node);
+                DrawButton(node, rect);
                 break;
             case "Toggle":
-                DrawToggle(node);
+                DrawToggle(node, rect);
                 break;
             case "Slider":
-                DrawSlider(node);
+                DrawSlider(node, rect);
                 break;
             case "SearchBar":
             case "TextInput":
             case "NumberInput":
             case "Select":
             case "ColorPicker":
-                DrawField(node);
+                DrawField(node, rect);
                 break;
             case "Page":
             case "Section":
             case "Sidebar":
             case "NavigationGroup":
-                DrawHeading(node);
+                DrawHeading(node, rect);
                 break;
         }
 
         foreach (var child in node.Children)
         {
-            RenderNode(child);
+            RenderNode(child, offsetX, offsetY);
         }
 
         node.VisualDirty = false;
         _native.PopId();
     }
 
-    private void DrawButton(UiNode node)
+    private void RenderVirtualList(UiNode node, DuiRect rect)
     {
-        var rect = node.Layout;
+        var contentHeight = Number(node.GetProperty("__virtual-content-height"), 0);
+        var visible = _native.BeginVirtualList(
+            NodeId(node.Id),
+            rect.X,
+            rect.Y,
+            rect.Width,
+            rect.Height,
+            contentHeight,
+            out var contentX,
+            out var contentY,
+            out var scrollY);
+        _instance.SetVirtualViewport(node, scrollY, rect.Height);
+        if (visible)
+        {
+            var offsetX = contentX - rect.X;
+            var offsetY = contentY - rect.Y;
+            foreach (var child in node.Children) RenderNode(child, offsetX, offsetY);
+        }
+
+        _native.EndVirtualList();
+    }
+
+    private void DrawButton(UiNode node, DuiRect rect)
+    {
         _native.SetCursor(rect.X, rect.Y);
         var clicked = _native.InvisibleButton(NodeId(node.Id), rect.Width, rect.Height);
         var background = _native.ItemActive
@@ -149,9 +180,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         }
     }
 
-    private void DrawToggle(UiNode node)
+    private void DrawToggle(UiNode node, DuiRect rect)
     {
-        var rect = node.Layout;
         var value = DuiValue.ToBoolean(node.GetProperty("value") ?? node.GetProperty("checked"));
         _native.SetCursor(rect.X, rect.Y);
         var clicked = _native.InvisibleButton(NodeId(node.Id), rect.Width, rect.Height);
@@ -173,9 +203,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         }
     }
 
-    private void DrawSlider(UiNode node)
+    private void DrawSlider(UiNode node, DuiRect rect)
     {
-        var rect = node.Layout;
         var value = Convert.ToSingle(node.GetProperty("value") ?? 0, CultureInfo.InvariantCulture);
         var minimum = Convert.ToSingle(node.GetProperty("min") ?? 0, CultureInfo.InvariantCulture);
         var maximum = Convert.ToSingle(node.GetProperty("max") ?? 1, CultureInfo.InvariantCulture);
@@ -191,20 +220,19 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         }
     }
 
-    private void DrawField(UiNode node)
+    private void DrawField(UiNode node, DuiRect rect)
     {
-        var rect = node.Layout;
         _native.DrawFilledRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.PanelRaised, Theme.Radius);
         _native.DrawRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.Border, Theme.Radius, 1);
         DrawText(node, rect.X + 10, rect.Y + 8);
     }
 
-    private void DrawHeading(UiNode node)
+    private void DrawHeading(UiNode node, DuiRect rect)
     {
         var heading = node.GetProperty("title");
         if (heading != null)
         {
-            _native.DrawText(node.Layout.X + 12, node.Layout.Y + 8, Theme.Text, Utf8(DuiValue.ToText(heading)));
+            _native.DrawText(rect.X + 12, rect.Y + 8, Theme.Text, Utf8(DuiValue.ToText(heading)));
         }
     }
 
@@ -281,6 +309,9 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         if (value == null) return fallback;
         return Convert.ToSingle(value, CultureInfo.InvariantCulture);
     }
+
+    private static DuiRect Offset(DuiRect value, float x, float y) =>
+        new DuiRect(value.X + x, value.Y + y, value.Width, value.Height);
 
     private static bool TryColor(object? value, out uint color)
     {

@@ -113,6 +113,13 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
         ApplyEdge(node, layout, "margin-top", DuiLayoutEdge.Top, false, scale);
         ApplyEdge(node, layout, "margin-right", DuiLayoutEdge.Right, false, scale);
         ApplyEdge(node, layout, "margin-bottom", DuiLayoutEdge.Bottom, false, scale);
+        var virtualOffset = Number(node, "__virtual-offset-y", 0);
+        if (virtualOffset != 0)
+        {
+            layout.SetMargin(
+                DuiLayoutEdge.Top,
+                (Number(node, "margin-top", Number(node, "margin", 0)) + virtualOffset) * scale);
+        }
 
         if (type == "Sidebar")
         {
@@ -125,6 +132,12 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
         else if (IsControl(type))
         {
             layout.SetHeight(Number(node, "height", DefaultControlHeight(type)) * scale);
+        }
+
+        var virtualRowHeight = node.GetProperty("__virtual-row-height");
+        if (virtualRowHeight != null)
+        {
+            layout.SetHeight(Convert.ToSingle(virtualRowHeight, CultureInfo.InvariantCulture) * scale);
         }
 
         ApplyLength(node.GetProperty("width"), layout.SetWidth, layout.SetWidthPercent, scale);
@@ -162,6 +175,7 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
             case "Select":
             case "ColorPicker":
             case "SearchBar":
+            case "VirtualList":
                 return true;
             default:
                 return false;
@@ -169,7 +183,7 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
     }
 
     private static float DefaultControlHeight(string type) =>
-        type == "Text" || type == "Value" ? 24 : 36;
+        type == "Text" || type == "Value" ? 24 : type == "VirtualList" ? 300 : 36;
 
     private static float DefaultGap(string type)
     {
@@ -178,6 +192,7 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
             case "AppShell": return 14;
             case "Page": return 12;
             case "Section": return 8;
+            case "VirtualList": return 0;
             default: return 4;
         }
     }

@@ -32,6 +32,23 @@ public sealed class NativeSmokeTests
         context.BeginSurface(surfaceId, 0, 0, 800, 600);
         context.DrawFilledRect(10, 10, 220, 60, 0xff332211, 8);
         context.DrawText(20, 20, 0xffffffff, text);
+        using (var listId = new DuiUtf8String("##native-virtual-list"))
+        {
+            context.BeginVirtualList(
+                listId,
+                240,
+                10,
+                200,
+                120,
+                2000,
+                out var contentX,
+                out var contentY,
+                out var scrollY);
+            Assert.True(contentX >= 0);
+            Assert.True(contentY >= 0);
+            Assert.True(scrollY >= 0);
+            context.EndVirtualList();
+        }
         context.EndSurface();
         context.EndFrame();
 

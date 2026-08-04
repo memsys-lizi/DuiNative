@@ -63,9 +63,9 @@ const page = local.number("page", 1);
 - `<If>`：条件变化后会同时更新绘制和布局，隐藏分支不占空间。
 - `<For>`：可读取 C# `DuiList<T>`，根据 `key` 增删、换序并复用已有 UI 节点；列表项属性由 C# 生成代码直接读取。
 - `<Switch>` / `<Case>`：根据值选择唯一匹配分支；支持一个 `default` 分支，错误结构会在编译时拒绝。
-- `<VirtualList>`：类型入口存在，真正“只创建屏幕内可见行”的运行时尚未完成。
+- `<VirtualList>`：根据滚动位置只创建可见行及上下各两行缓冲；离屏节点会被回收，滚动内容总高度仍按完整数据量计算。
 
-当前不要使用嵌套 `<For>`，也不要依赖列表项内部 `DuiSignal<T>` 自动刷新；这两项仍需补齐。`<VirtualList>` 在实施状态更新前不能用于必须稳定发布的 Mod。
+当前不要使用嵌套 `<For>`，也不要依赖列表项内部 `DuiSignal<T>` 自动刷新；这两项仍需补齐。`<VirtualList>` 已通过 100 项自动范围测试，但 ADOFAI 的真实滚轮、裁剪和长时间滚动仍待人工验收。
 
 动态列表示例：
 
@@ -76,6 +76,21 @@ const page = local.number("page", 1);
 ```
 
 `key` 必须在同一列表内唯一且不能是空值。排序改变时，相同 key 的控件身份和局部交互状态会保留；重复 key 会被运行时安全拒绝，不会用半更新的树替换旧结构。
+
+虚拟列表示例：
+
+```tsx
+<VirtualList
+  source={model.logs}
+  key="id"
+  estimatedRowHeight={30}
+  height={240}
+>
+  {(entry) => <Text value={entry.message} />}
+</VirtualList>
+```
+
+每项必须只有一个根元素。`estimatedRowHeight` 是每行用于滚动计算的固定高度；当前不支持同一虚拟列表中每行高度不同。
 
 ## 可复用组件
 

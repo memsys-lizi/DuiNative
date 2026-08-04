@@ -56,6 +56,21 @@ internal static class NativeMethods
     internal static extern void dui_surface_end();
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_virtual_list_begin(
+        IntPtr stableId,
+        float x,
+        float y,
+        float width,
+        float height,
+        float contentHeight,
+        out float contentX,
+        out float contentY,
+        out float scrollY);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_virtual_list_end();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void dui_set_cursor(float x, float y);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]

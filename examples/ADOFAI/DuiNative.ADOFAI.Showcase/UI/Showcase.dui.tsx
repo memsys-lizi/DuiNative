@@ -13,6 +13,7 @@ import {
   StatusBar,
   Text,
   Toggle,
+  VirtualList,
   css,
   defineView,
   type DuiColor,
@@ -30,6 +31,10 @@ interface ShowcaseModel {
     id: number;
     name: string;
     value: string;
+  }>[];
+  readonly logEntries: readonly Readonly<{
+    id: number;
+    message: string;
   }>[];
 }
 
@@ -124,6 +129,17 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
               </Row>
             )}
           </For>
+        </Section>
+
+        <Section title="虚拟列表（200 项）">
+          <VirtualList
+            source={model.logEntries}
+            key="id"
+            estimatedRowHeight={30}
+            height={180}
+          >
+            {(entry) => <Text value={entry.message} />}
+          </VirtualList>
         </Section>
 
         <StatusBar>

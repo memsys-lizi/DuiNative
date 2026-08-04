@@ -416,6 +416,9 @@ function validateStructuralNode(
     if (!draft.children.some((id) => !!drafts[id]?.templateScope)) {
       diagnostics.error("DUI1313", "<VirtualList> 必须包含一个直接返回 JSX 的项目模板。", element);
     }
+    if (draft.children.filter((id) => !!drafts[id]?.templateScope).length !== 1) {
+      diagnostics.error("DUI1314", "<VirtualList> 的每一项必须只有一个根元素。", element);
+    }
   }
 }
 

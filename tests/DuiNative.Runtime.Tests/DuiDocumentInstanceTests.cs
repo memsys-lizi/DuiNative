@@ -102,6 +102,35 @@ public sealed class DuiDocumentInstanceTests
         Assert.Equal(3, instance.Nodes.Count);
     }
 
+    [Fact]
+    public void VirtualListOnlyInstantiatesViewportRowsWithOverscan()
+    {
+        var items = new Dictionary<string, object?>[100];
+        for (var index = 0; index < items.Length; index++) items[index] = Item(index, "项目 " + index);
+        var source = new FakeListSource(items);
+        var adapter = new FakeAdapter { ["model.items"] = source };
+        using var instance = new DuiDocumentInstance(RepeatDocument(true), adapter);
+
+        Assert.True(instance.UpdateBindings() > 0);
+        var list = instance.Roots[0];
+        Assert.Equal(16, list.Children.Count);
+        Assert.Equal(33, instance.Nodes.Count);
+        Assert.Equal(2000d, list.GetProperty("__virtual-content-height"));
+        var itemTenId = list.Children[10].Id;
+
+        Assert.True(instance.SetVirtualViewport(list, 240, 100));
+        Assert.True(instance.UpdateBindings() > 0);
+        Assert.Equal(9, list.Children.Count);
+        Assert.Equal("项目 10", list.Children[0].Children[0].GetProperty("value"));
+        Assert.Equal(itemTenId, list.Children[0].Id);
+        Assert.Equal(19, instance.Nodes.Count);
+
+        Assert.True(instance.SetVirtualViewport(list, 1000, 100));
+        Assert.True(instance.UpdateBindings() > 0);
+        Assert.Equal("项目 48", list.Children[0].Children[0].GetProperty("value"));
+        Assert.Equal(19, instance.Nodes.Count);
+    }
+
     private sealed class FakeAdapter : IDuiModelAdapter
     {
         private readonly Dictionary<string, object?> _values =
@@ -131,7 +160,7 @@ public sealed class DuiDocumentInstanceTests
         return node;
     }
 
-    private static DuiDocument RepeatDocument()
+    private static DuiDocument RepeatDocument(bool virtualList = false)
     {
         return new DuiDocument
         {
@@ -144,14 +173,21 @@ public sealed class DuiDocumentInstanceTests
                 new DuiNodeData
                 {
                     Id = 0,
-                    Type = "For",
+                    Type = virtualList ? "VirtualList" : "For",
                     ParentId = -1,
                     Children = new[] { 1 },
-                    Properties = new[]
-                    {
-                        Constant("key", "id"),
-                        Binding("each", "model.items", "model.items")
-                    }
+                    Properties = virtualList
+                        ? new[]
+                        {
+                            Constant("key", "id"),
+                            Constant("estimatedRowHeight", 20),
+                            Binding("source", "model.items", "model.items")
+                        }
+                        : new[]
+                        {
+                            Constant("key", "id"),
+                            Binding("each", "model.items", "model.items")
+                        }
                 },
                 new DuiNodeData
                 {

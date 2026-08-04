@@ -37,6 +37,27 @@ public sealed class DuiNativeContext : IDisposable
     }
 
     public void EndSurface() => NativeMethods.dui_surface_end();
+    public bool BeginVirtualList(
+        DuiUtf8String stableId,
+        float x,
+        float y,
+        float width,
+        float height,
+        float contentHeight,
+        out float contentX,
+        out float contentY,
+        out float scrollY) =>
+        NativeMethods.dui_virtual_list_begin(
+            stableId.Pointer,
+            x,
+            y,
+            width,
+            height,
+            contentHeight,
+            out contentX,
+            out contentY,
+            out scrollY) != 0;
+    public void EndVirtualList() => NativeMethods.dui_virtual_list_end();
     public void SetCursor(float x, float y) => NativeMethods.dui_set_cursor(x, y);
     public void PushId(int id) => NativeMethods.dui_push_id(id);
     public void PopId() => NativeMethods.dui_pop_id();

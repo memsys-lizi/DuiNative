@@ -58,6 +58,19 @@ public sealed class DuiDocumentInstance : IDisposable
     public int StructureVersion { get; private set; }
     internal event Action<int>? NodeRemoved;
 
+    internal bool SetVirtualViewport(UiNode node, float scrollY, float viewportHeight)
+    {
+        if (!_repeaters.TryGetValue(node.Id, out var repeater) || !repeater.IsVirtual) return false;
+        var rowHeight = Math.Max(1, DuiValue.ToDouble(node.GetProperty("estimatedRowHeight")));
+        var start = Math.Max(0, (int)Math.Floor(scrollY / rowHeight) - 2);
+        var count = Math.Max(1, (int)Math.Ceiling(viewportHeight / rowHeight) + 4);
+        if (start == repeater.RequestedStart && count == repeater.RequestedCount) return false;
+        repeater.RequestedStart = start;
+        repeater.RequestedCount = count;
+        repeater.SourceBinding.Dirty = true;
+        return true;
+    }
+
     public int UpdateBindings()
     {
         var changed = 0;
@@ -139,12 +152,17 @@ public sealed class DuiDocumentInstance : IDisposable
             if (repeater.Source != null) repeater.Source.Changed -= repeater.SourceChanged;
             repeater.Source = null;
             repeater.SourceVersion = -1;
+            repeater.Keys = Array.Empty<object>();
+            repeater.AppliedStart = -1;
+            repeater.AppliedCount = -1;
             repeater.Node.MarkLayoutDirty();
             StructureVersion++;
             return true;
         }
 
-        if (ReferenceEquals(source, repeater.Source) && source.Version == repeater.SourceVersion)
+        if (ReferenceEquals(source, repeater.Source) && source.Version == repeater.SourceVersion &&
+            (!repeater.IsVirtual ||
+             (repeater.AppliedStart == repeater.RequestedStart && repeater.AppliedCount == repeater.RequestedCount)))
         {
             return false;
         }
@@ -155,30 +173,42 @@ public sealed class DuiDocumentInstance : IDisposable
             throw new InvalidOperationException("DUIR1301: For/VirtualList requires a non-empty key property.");
         }
 
-        var old = repeater.ByKey;
-        var keys = new object[source.Count];
-        var uniqueKeys = new HashSet<object>();
-        for (var index = 0; index < source.Count; index++)
+        var sourceChanged = !ReferenceEquals(source, repeater.Source) || source.Version != repeater.SourceVersion;
+        if (sourceChanged)
         {
-            if (!source.TryGetItemValue(index, keyName, out var key) || key == null)
+            var keys = new object[source.Count];
+            var uniqueKeys = new HashSet<object>();
+            for (var index = 0; index < source.Count; index++)
             {
-                throw new InvalidOperationException(
-                    "DUIR1302: List item " + index + " does not provide key property '" + keyName + "'.");
+                if (!source.TryGetItemValue(index, keyName, out var key) || key == null)
+                {
+                    throw new InvalidOperationException(
+                        "DUIR1302: List item " + index + " does not provide key property '" + keyName + "'.");
+                }
+
+                if (!uniqueKeys.Add(key))
+                {
+                    throw new InvalidOperationException("DUIR1303: Duplicate list key '" + key + "'.");
+                }
+
+                keys[index] = key;
             }
 
-            if (!uniqueKeys.Add(key))
-            {
-                throw new InvalidOperationException("DUIR1303: Duplicate list key '" + key + "'.");
-            }
-
-            keys[index] = key;
+            repeater.Keys = keys;
         }
 
+        var old = repeater.ByKey;
+        var rangeStart = repeater.IsVirtual
+            ? Math.Min(repeater.RequestedStart, source.Count)
+            : 0;
+        var rangeEnd = repeater.IsVirtual
+            ? Math.Min(source.Count, rangeStart + repeater.RequestedCount)
+            : source.Count;
         var nextByKey = new Dictionary<object, RepeatItem>();
-        var nextItems = new List<RepeatItem>(source.Count);
-        for (var index = 0; index < source.Count; index++)
+        var nextItems = new List<RepeatItem>(rangeEnd - rangeStart);
+        for (var index = rangeStart; index < rangeEnd; index++)
         {
-            var key = keys[index];
+            var key = repeater.Keys[index];
             RepeatItem item;
             if (old.TryGetValue(key, out var existing))
             {
@@ -193,6 +223,20 @@ public sealed class DuiDocumentInstance : IDisposable
 
             nextByKey.Add(key, item);
             nextItems.Add(item);
+        }
+
+        if (repeater.IsVirtual)
+        {
+            var rowHeight = Math.Max(1, DuiValue.ToDouble(repeater.Node.GetProperty("estimatedRowHeight")));
+            repeater.Node.SetProperty("__virtual-content-height", source.Count * rowHeight);
+            for (var itemIndex = 0; itemIndex < nextItems.Count; itemIndex++)
+            {
+                foreach (var root in nextItems[itemIndex].Roots)
+                {
+                    root.SetProperty("__virtual-row-height", rowHeight);
+                    root.SetProperty("__virtual-offset-y", itemIndex == 0 ? rangeStart * rowHeight : 0d);
+                }
+            }
         }
 
         foreach (var pair in old)
@@ -221,6 +265,8 @@ public sealed class DuiDocumentInstance : IDisposable
         }
         repeater.Source = source;
         repeater.SourceVersion = source.Version;
+        repeater.AppliedStart = repeater.RequestedStart;
+        repeater.AppliedCount = repeater.RequestedCount;
         repeater.Node.MarkLayoutDirty();
         StructureVersion++;
         return true;
@@ -365,7 +411,12 @@ public sealed class DuiDocumentInstance : IDisposable
                 if (sourceBinding == null) continue;
                 _repeaters.Add(
                     definition.Id,
-                    new RepeatState(prototypes[definition.Id], scopeName, templateRoots.ToArray(), sourceBinding));
+                    new RepeatState(
+                        prototypes[definition.Id],
+                        scopeName,
+                        templateRoots.ToArray(),
+                        sourceBinding,
+                        definition.Type == "VirtualList"));
             }
         }
     }
@@ -421,13 +472,19 @@ public sealed class DuiDocumentInstance : IDisposable
 
     private sealed class RepeatState
     {
-        public RepeatState(UiNode node, string scopeName, int[] templateRootIds, Binding sourceBinding)
+        public RepeatState(
+            UiNode node,
+            string scopeName,
+            int[] templateRootIds,
+            Binding sourceBinding,
+            bool isVirtual)
         {
             Node = node;
             ScopeName = scopeName;
             TemplateRootIds = templateRootIds;
             SourceBinding = sourceBinding;
             SourceChanged = () => SourceBinding.Dirty = true;
+            IsVirtual = isVirtual;
         }
 
         public UiNode Node { get; }
@@ -435,8 +492,14 @@ public sealed class DuiDocumentInstance : IDisposable
         public int[] TemplateRootIds { get; }
         public Binding SourceBinding { get; }
         public Action SourceChanged { get; }
+        public bool IsVirtual { get; }
         public IDuiListSource? Source { get; set; }
         public int SourceVersion { get; set; } = -1;
+        public object[] Keys { get; set; } = Array.Empty<object>();
+        public int RequestedStart { get; set; }
+        public int RequestedCount { get; set; } = 16;
+        public int AppliedStart { get; set; } = -1;
+        public int AppliedCount { get; set; } = -1;
         public List<RepeatItem> Items { get; } = new List<RepeatItem>();
         public Dictionary<object, RepeatItem> ByKey { get; set; } = new Dictionary<object, RepeatItem>();
     }

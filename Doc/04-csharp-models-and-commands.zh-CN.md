@@ -58,7 +58,7 @@ public sealed class PlayerRow
 public DuiList<PlayerRow> Players { get; } = new();
 ```
 
-C# 生成器会为 `id` 和 `name` 生成直接读取分支，不在每帧使用反射。添加、删除、移动、替换和 `Reset` 会通知页面。列表项内部信号的单独订阅、嵌套列表和 `<VirtualList>` 可见行回收仍未完成。
+C# 生成器会为 `id` 和 `name` 生成直接读取分支，不在每帧使用反射。添加、删除、移动、替换和 `Reset` 会通知页面。`<VirtualList>` 会只保留可见行及少量缓冲行；列表项内部信号的单独订阅和嵌套列表仍未完成。
 
 ## 为什么不每帧使用字符串查找
 
