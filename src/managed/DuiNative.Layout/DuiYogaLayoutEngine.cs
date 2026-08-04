@@ -107,6 +107,7 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
         layout.SetFlexDirection(type == "AppShell" || type == "Row" || type == "FormRow"
             ? DuiFlexDirection.Row
             : DuiFlexDirection.Column);
+        ApplyFlexStyle(node, layout);
         layout.SetGap(Number(node, "gap", DefaultGap(type)) * scale);
         layout.SetPadding(DuiLayoutEdge.All, Number(node, "padding", DefaultPadding(type)) * scale);
         ApplyEdge(node, layout, "padding-left", DuiLayoutEdge.Left, true, scale);
@@ -153,6 +154,14 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
         else if (IsControl(type))
         {
             layout.SetHeight(Number(node, "height", DefaultControlHeight(type)) * scale);
+            // Yoga cannot measure text by itself. Give text nodes a small intrinsic
+            // width so two labels in a Row do not start at the same x coordinate.
+            // A user supplied width still wins, and controls in a Column keep their
+            // normal stretch behaviour.
+            if ((type == "Text" || type == "Value") && node.GetProperty("width") == null)
+            {
+                layout.SetWidth(EstimateTextWidth(node) * scale);
+            }
         }
 
         var virtualRowHeight = node.GetProperty("__virtual-row-height");
@@ -272,6 +281,72 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
         }
 
         return Convert.ToSingle(value, CultureInfo.InvariantCulture);
+    }
+
+    private static void ApplyFlexStyle(UiNode node, DuiLayoutNode layout)
+    {
+        var direction = node.GetProperty("flex-direction") as string;
+        if (direction != null)
+        {
+            layout.SetFlexDirection(direction switch
+            {
+                "row" => DuiFlexDirection.Row,
+                "row-reverse" => DuiFlexDirection.RowReverse,
+                "column-reverse" => DuiFlexDirection.ColumnReverse,
+                _ => DuiFlexDirection.Column,
+            });
+        }
+
+        var align = node.GetProperty("align-items") as string;
+        layout.SetAlignItems(align switch
+        {
+            "flex-start" or "start" => 1,
+            "center" => 2,
+            "flex-end" or "end" => 3,
+            "baseline" => 5,
+            "space-between" => 6,
+            "space-around" => 7,
+            "space-evenly" => 8,
+            _ => 4, // Yoga's default: stretch
+        });
+
+        var justify = node.GetProperty("justify-content") as string;
+        layout.SetJustifyContent(justify switch
+        {
+            "center" => 1,
+            "flex-end" or "end" => 2,
+            "space-between" => 3,
+            "space-around" => 4,
+            "space-evenly" => 5,
+            _ => 0, // flex-start
+        });
+
+        var flexGrow = node.GetProperty("flex-grow");
+        layout.SetFlexGrow(flexGrow == null ? (node.Type == "Page" ? 1 : 0) :
+            Convert.ToSingle(flexGrow, CultureInfo.InvariantCulture));
+    }
+
+    private static float EstimateTextWidth(UiNode node)
+    {
+        var value = DuiValue.ToText(
+            node.GetProperty("text") ?? node.GetProperty("label") ?? node.GetProperty("value"));
+        if (value.Length == 0) return 8;
+
+        var width = 8f;
+        foreach (var character in value)
+        {
+            width += character switch
+            {
+                '\t' => 28,
+                ' ' => 4,
+                >= '\u2E80' and <= '\u9FFF' => 14,
+                >= '\uAC00' and <= '\uD7AF' => 14,
+                >= '\uF900' and <= '\uFAFF' => 14,
+                _ => 8,
+            };
+        }
+
+        return Math.Max(24, width);
     }
 
     private static void ApplyEdge(

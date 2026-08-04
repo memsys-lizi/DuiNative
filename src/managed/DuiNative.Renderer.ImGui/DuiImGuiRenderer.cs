@@ -75,7 +75,11 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         _native.BeginFrame(context.Width, context.Height, context.DeltaTime, context.Scale);
         if (_native.BeginSurface(_surfaceId, 0, 0, context.Width, context.Height))
         {
-            _native.DrawFilledRect(0, 0, context.Width, context.Height, Theme.Backdrop, 0);
+            // The surface covers the viewport so it can receive input, but it must
+            // stay transparent. A page is responsible for drawing its own background
+            // (for example, the Showcase draws a centered floating window). Drawing
+            // Theme.Backdrop here made every page look like it had a dark mask over
+            // the game and made a small-window page impossible.
             if (_activeModal != null) _native.BeginDisabled(true);
             foreach (var root in roots)
             {
