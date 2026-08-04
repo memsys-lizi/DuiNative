@@ -13,6 +13,20 @@ DuiNative 是面向 Unity Mono 游戏 Mod 的声明式 UI 框架。开发者用 
 - pnpm 11.20.0
 - Windows x64
 
+## 从 GitHub 开始
+
+开发者不需要修改作者电脑上的路径，也不需要复制整个源码仓库到自己的 Mod 中。当前最简单的方式是从 GitHub 克隆仓库，在自己的 Windows 电脑生成 SDK：
+
+```powershell
+git clone https://github.com/memsys-lizi/DuiNative.git
+Set-Location DuiNative
+pnpm install
+pnpm build
+powershell -ExecutionPolicy Bypass -File eng/package-developer.ps1 -Configuration Release
+```
+
+完成后使用 `artifacts/DuiNative.WindowsMono.SDK-1.0.0.zip`。以后发布到 GitHub Releases 的同名压缩包可以直接下载，不需要重新克隆源码。
+
 ## 常用命令
 
     pnpm install

@@ -32,10 +32,19 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
         {
             ConfigureRecursive(root, scale);
             var layout = _layoutNodes[root.Id];
-            layout.SetWidth(width);
-            layout.SetHeight(height);
-            layout.Calculate(width, height);
-            ApplyRecursive(root, 0, 0);
+            var centered = root.GetProperty("center") is bool center && center;
+            var rootWidth = centered
+                ? ResolveLength(root.GetProperty("width"), width, width, scale)
+                : width;
+            var rootHeight = centered
+                ? ResolveLength(root.GetProperty("height"), height, height, scale)
+                : height;
+            layout.SetWidth(rootWidth);
+            layout.SetHeight(rootHeight);
+            layout.Calculate(rootWidth, rootHeight);
+            var offsetX = centered ? Math.Max(0, (width - rootWidth) * 0.5f) : 0;
+            var offsetY = centered ? Math.Max(0, (height - rootHeight) * 0.5f) : 0;
+            ApplyRecursive(root, offsetX, offsetY);
         }
     }
 
@@ -303,5 +312,18 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
         }
 
         points(Convert.ToSingle(value, CultureInfo.InvariantCulture) * scale);
+    }
+
+    private static float ResolveLength(object? value, float fallback, float parent, float scale)
+    {
+        if (value == null) return fallback;
+        if (value is string text && text.EndsWith("%", StringComparison.Ordinal) &&
+            float.TryParse(text.Substring(0, text.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out var ratio))
+        {
+            return parent * ratio * 0.01f;
+        }
+
+        if (value is string auto && auto == "auto") return fallback;
+        return Convert.ToSingle(value, CultureInfo.InvariantCulture) * scale;
     }
 }

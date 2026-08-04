@@ -15,7 +15,23 @@
 | TypeScript 编译接口 | 6.0.2 | 检查 TSX 类型并读取源码结构 |
 | .NET SDK | 10.0.302 | 构建框架与当前示例；Mod 可按游戏环境使用兼容 SDK |
 
-## 2. 公开发布后的新项目流程
+## 2. 从 GitHub 获取开发包
+
+仓库地址是：<https://github.com/memsys-lizi/DuiNative>
+
+开发者可以直接下载 GitHub Releases 中的 `DuiNative.WindowsMono.SDK-版本.zip`。如果 Release 中还没有这个压缩包，在 Windows 开发电脑执行下面四条命令即可自己生成：
+
+```powershell
+git clone https://github.com/memsys-lizi/DuiNative.git
+Set-Location DuiNative
+pnpm install
+pnpm build
+powershell -ExecutionPolicy Bypass -File eng/package-developer.ps1 -Configuration Release
+```
+
+生成的 SDK 位于 `artifacts/DuiNative.WindowsMono.SDK-1.0.0.zip`。开发者自己的 Mod 不需要依赖 `D:\Doc\DuiNative`，也不需要把整个仓库复制进去。
+
+## 3. 公开发布后的新项目流程
 
 ```powershell
 pnpm dlx @duinative/compiler create MyMod
@@ -29,7 +45,7 @@ code .
 
 > 当前软件包尚未发布到公共软件包网站，所以这组在线命令是最终使用方式，不是当前外部下载地址。仓库开发阶段请使用下一节的离线安装包。
 
-## 3. 当前阶段的离线测试方式
+## 4. 当前阶段的离线测试方式
 
 在仓库根目录执行下面的命令，会生成可复制给其他开发者的完整 Windows Mono 开发包。这个命令不会部署 Mod，也不会启动游戏：
 
@@ -67,7 +83,7 @@ code .
 
 当前 `1.0.0` 整合包已经在仓库之外的 Windows 临时目录实际走通过一次完整流程：安装两个本地 `.tgz`、执行 `dui create`、再次安装依赖、执行 `dui doctor`，最后生成 `obj/dui/Main.duib`。新建命令还会统一 pnpm 版本说明，避免 `pnpm init` 和 DuiNative 分别写入不同版本而反复报警。
 
-## 4. 第一个 `.dui.tsx`
+## 5. 第一个 `.dui.tsx`
 
 `UI/Main.dui.tsx`：
 
@@ -114,7 +130,7 @@ dotnet build
 
 这三个包分别提供 C# 数据盒子和标记、自动生成模型连接代码、在普通构建中自动编译 TSX。需要直接调用 Unity 宿主接口的 Mod 再增加 `DuiNative.Host.Unity`；发布 Mod 时仍只应复制自己的 Mod DLL 和 UI，底层 DLL 由共享宿主统一提供。
 
-## 5. VS Code 仍然标红怎么办
+## 6. VS Code 仍然标红怎么办
 
 按顺序执行：
 

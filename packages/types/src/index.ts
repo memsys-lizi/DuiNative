@@ -65,6 +65,7 @@ interface CommonProps {
   id?: string;
   class?: string;
   key?: string | number;
+  center?: boolean;
   visible?: boolean;
   display?: DuiDisplay;
   disabled?: boolean;

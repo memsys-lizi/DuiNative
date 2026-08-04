@@ -414,7 +414,7 @@ interface ModCommands {
 }
 
 export default defineView<ModModel, ModCommands>(({ model, command }) => (
-  <Column class="page">
+  <Column class="page" center width={520} height={360}>
     <Section title="最小示例">
       <Text value={model.status} />
       <Toggle label="启用功能" value={model.enabled} onChange={command.setEnabled} />

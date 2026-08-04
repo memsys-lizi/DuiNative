@@ -13,13 +13,21 @@
 
 ## 1. 解压开发包
 
-当前开发包由 DuiNative 仓库生成：
+开发者可以从 GitHub Releases 下载开发包：
+
+<https://github.com/memsys-lizi/DuiNative/releases>
+
+如果还没有对应版本的 Release，也可以在 Windows 电脑从源码生成：
 
 ```powershell
-powershell -File eng/package-developer.ps1 -Configuration Release
+git clone https://github.com/memsys-lizi/DuiNative.git
+Set-Location DuiNative
+pnpm install
+pnpm build
+powershell -ExecutionPolicy Bypass -File eng/package-developer.ps1 -Configuration Release
 ```
 
-解压 `artifacts/DuiNative.WindowsMono.SDK-当前版本.zip`。根目录中应当能看到：
+然后解压 `artifacts/DuiNative.WindowsMono.SDK-当前版本.zip`。SDK 根目录中应当能看到：
 
 - `New-DuiNativeAdoFaiMod.ps1`：创建项目；
 - `npm`：开发期 TSX 工具；

@@ -45,57 +45,22 @@ interface ShowcaseCommands {
 }
 
 export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command }) => (
-  <Column class="glass-shell">
-    <Row class="topbar">
-      <Column class="brand">
-        <Text value="DuiNative" color="#63E6C2" />
-        <Text value="ADOFAI / Unity Mono / Core UI" color="#8FA7A5" />
+  <Column class="demo-window" center width={680} height={540}>
+    <Row class="titlebar">
+      <Column>
+        <Text value="DuiNative Core" color="#63E6C2" />
+        <Text value="基础组件示例" color="#8FA7A5" />
       </Column>
-      <Text value="F8 显示或隐藏界面" color="#8FA7A5" />
+      <Text value="F8 显示 / 隐藏" color="#8FA7A5" />
     </Row>
 
-    <Row class="workspace">
-      <Column class="sidebar">
-        <Text value="Showcase" color="#63E6C2" />
-        <Text value="基础组件示例" />
-        <Text value="TSX 组合布局" />
-        <Text value="C# 数据绑定" />
-        <Section title="说明">
-          <Text value="主分支只提供基础积木。复杂页面由开发者自己用 TSX 组合。" />
-        </Section>
-      </Column>
-
-      <Column class="content">
-        <Section title="运行状态">
-          <Toggle
-            label="启用演示功能"
-            checked={model.enabled}
-            onChange={command.setEnabled}
-          />
-          <Text value={model.status} />
-        </Section>
-
-        <Section
-          title="基础控件"
-          collapsible
-          open={model.parametersOpen}
-          onOpenChange={command.setParametersOpen}
-        >
-          <Slider
-            label="飞行速度"
-            min={100}
-            max={1200}
-            value={model.speed}
-            onChange={command.setSpeed}
-          />
-          <NumberInput
-            label="精确速度"
-            min={100}
-            max={1200}
-            step={10}
-            value={model.speed}
-            onChange={command.setSpeed}
-          />
+    <Row class="main-columns">
+      <Column width="50%">
+        <Section title="基础控件" collapsible open={model.parametersOpen} onOpenChange={command.setParametersOpen}>
+          <Toggle label="启用功能" checked={model.enabled} onChange={command.setEnabled} />
+          <Slider label="速度" min={100} max={1200} value={model.speed} onChange={command.setSpeed} />
+          <NumberInput label="精确速度" min={100} max={1200} step={10} value={model.speed} onChange={command.setSpeed} />
+          <TextInput label="备注" placeholder="输入文字" value={model.note} onChange={command.setNote} />
           <Select
             label="显示模式"
             value={model.displayMode}
@@ -106,40 +71,35 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command }) 
             ]}
             onChange={command.setDisplayMode}
           />
-          <TextInput
-            label="备注"
-            placeholder="输入一段配置说明"
-            value={model.note}
-            onChange={command.setNote}
-          />
-          <Toggle
-            label="显示控件说明"
-            checked={model.showDetails}
-            onChange={command.setShowDetails}
-          />
+        </Section>
+
+        <Section title="条件和状态">
+          <Toggle label="显示说明" checked={model.showDetails} onChange={command.setShowDetails} />
           <If when={model.showDetails}>
             <Text value="这些控件由 Dear ImGui 绘制，数据由 C# 提供。" color="#8FA7A5" />
           </If>
           <Switch value={model.displayMode}>
-            <Case value="compact"><Text value="当前：紧凑布局" /></Case>
-            <Case value="balanced"><Text value="当前：平衡布局" /></Case>
-            <Case value="comfortable"><Text value="当前：宽松布局" /></Case>
+            <Case value="compact"><Text value="当前模式：紧凑" /></Case>
+            <Case value="balanced"><Text value="当前模式：平衡" /></Case>
+            <Case value="comfortable"><Text value="当前模式：宽松" /></Case>
           </Switch>
         </Section>
+      </Column>
 
-        <Section title="C# 命令">
+      <Column width="50%">
+        <Section title="按钮和 C# 命令">
           <Row>
+            <Button text="导出" onClick={command.exportConfiguration} />
             <Button
-              text={command.simulateWork.pending ? "执行中..." : "运行可取消任务"}
+              text={command.simulateWork.pending ? "执行中" : "运行任务"}
               cancelWhenPending
               onClick={command.simulateWork}
             />
-            <Button text="导出演示配置" onClick={command.exportConfiguration} />
           </Row>
-          <Text value={command.simulateWork.pending ? "任务运行中，再次点击可取消" : model.status} />
+          <Text value={command.simulateWork.pending ? "再次点击可以取消任务" : model.status} />
         </Section>
 
-        <Section title="动态列表">
+        <Section title="For 动态列表">
           <For each={model.metrics} key="id">
             {(metric) => (
               <Row class="metric-row">
@@ -148,6 +108,11 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command }) 
               </Row>
             )}
           </For>
+        </Section>
+
+        <Section title="说明">
+          <Text value="这是一个普通 TSX 页面，不需要 AppShell、Table 或图表组件。" />
+          <Text value="开发者可以用这些基础积木继续组合自己的界面。" color="#8FA7A5" />
         </Section>
       </Column>
     </Row>
@@ -160,51 +125,33 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command }) 
 ));
 
 export const style = css`
-  .glass-shell {
-    background-color: rgba(7, 14, 18, 0.92);
+  .demo-window {
+    width: 680px;
+    height: 540px;
+    background-color: rgba(7, 14, 18, 0.96);
     color: #e7f1ef;
-    gap: 14px;
-    padding: 18px;
+    border: 1px solid rgba(99, 230, 194, 0.28);
+    border-radius: 10px;
+    padding: 16px;
+    gap: 12px;
   }
 
-  .topbar {
+  .titlebar {
     align-items: center;
     justify-content: space-between;
   }
 
-  .brand {
-    gap: 2px;
-  }
-
-  .workspace {
-    gap: 14px;
+  .main-columns {
+    gap: 12px;
     align-items: stretch;
   }
 
-  .sidebar {
-    width: 250px;
-    background-color: rgba(9, 20, 24, 0.92);
-    border: 1px solid rgba(99, 230, 194, 0.16);
-    border-radius: 9px;
-    padding: 14px;
-    gap: 10px;
-  }
-
-  .content {
-    flex-grow: 1;
-    background-color: rgba(9, 20, 24, 0.88);
-    border: 1px solid rgba(99, 230, 194, 0.14);
-    border-radius: 9px;
-    padding: 14px;
-    gap: 12px;
-  }
-
   Section {
-    background-color: rgba(15, 31, 34, 0.86);
-    border: 1px solid rgba(99, 230, 194, 0.12);
+    background-color: rgba(15, 31, 34, 0.9);
+    border: 1px solid rgba(99, 230, 194, 0.16);
     border-radius: 8px;
-    padding: 12px;
-    gap: 8px;
+    padding: 10px;
+    gap: 6px;
   }
 
   .metric-row {

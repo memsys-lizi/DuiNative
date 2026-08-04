@@ -22,7 +22,7 @@ interface MainCommands {
 }
 
 export default defineView<MainModel, MainCommands>(({ model, command }) => (
-  <Column class="page">
+  <Column class="page" center width={520} height={360}>
     <Section title={model.title}>
       <Text value="界面已经由 TSX 编译为原生 DUI 文件。" />
       <Button text="关闭" onClick={command.close} />
