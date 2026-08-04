@@ -58,6 +58,7 @@ public sealed class DuiLayoutNode : IDisposable
     public void SetFlexGrow(float value) => NativeMethods.dui_layout_set_flex_grow(Handle, value);
     public void SetAlignItems(int value) => NativeMethods.dui_layout_set_align_items(Handle, value);
     public void SetJustifyContent(int value) => NativeMethods.dui_layout_set_justify_content(Handle, value);
+    public void SetVisible(bool value) => NativeMethods.dui_layout_set_display(Handle, value ? 1 : 0);
     public void SetGap(float value) => NativeMethods.dui_layout_set_gap(Handle, value);
     public void SetPadding(DuiLayoutEdge edge, float value) =>
         NativeMethods.dui_layout_set_padding(Handle, (int)edge, value);

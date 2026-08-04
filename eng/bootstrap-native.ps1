@@ -1,9 +1,8 @@
 [CmdletBinding()]
-param(
-    [string]$Root = (Split-Path -Parent $PSScriptRoot)
-)
+param([string]$Root)
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($Root)) { $Root = Split-Path -Parent $PSScriptRoot }
 $vendor = Join-Path $Root 'src/native/vendor'
 $cimgui = Join-Path $vendor 'cimgui'
 $yoga = Join-Path $vendor 'yoga'

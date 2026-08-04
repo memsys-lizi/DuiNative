@@ -286,6 +286,7 @@ function compileJsxElement(
       draft.children.push(...compileJsxChild(child, id, drafts, sourceFile, diagnostics));
     }
   }
+  validateStructuralNode(draft, element, drafts, diagnostics);
   return id;
 }
 
@@ -310,6 +311,15 @@ function compileJsxChild(
   }
   if (ts.isJsxExpression(child) && child.expression) {
     if (ts.isArrowFunction(child.expression)) {
+      const parentType = drafts[parentId]?.type;
+      if (parentType !== "For" && parentType !== "VirtualList") {
+        diagnostics.error(
+          "DUI1303",
+          "模板箭头函数只能作为 <For> 或 <VirtualList> 的直接子项。",
+          child.expression,
+        );
+        return [];
+      }
       const scope = child.expression.parameters[0]?.name.getText(sourceFile);
       if (!scope) {
         diagnostics.error("DUI1301", "列表模板函数必须声明项目参数。", child.expression);
@@ -327,8 +337,7 @@ function compileJsxChild(
         diagnostics,
       );
       for (const id of roots) {
-        const draft = drafts[id];
-        if (draft) draft.templateScope = scope;
+        markTemplateScope(id, scope, drafts);
       }
       return roots;
     }
@@ -348,6 +357,66 @@ function compileJsxChild(
     return [id];
   }
   return [];
+}
+
+function markTemplateScope(id: number, scope: string, drafts: NodeDraft[]): void {
+  const draft = drafts[id];
+  if (!draft) return;
+  draft.templateScope = scope;
+  for (const child of draft.children) markTemplateScope(child, scope, drafts);
+}
+
+function validateStructuralNode(
+  draft: NodeDraft,
+  element: ts.JsxElement | ts.JsxSelfClosingElement,
+  drafts: NodeDraft[],
+  diagnostics: DiagnosticBag,
+): void {
+  const has = (name: string): boolean => draft.properties.some((property) => property.name === name);
+  if (draft.type === "If" && !has("when")) {
+    diagnostics.error("DUI1304", "<If> 必须提供 when 条件。", element);
+  }
+  if (draft.type === "Switch") {
+    if (!has("value")) diagnostics.error("DUI1305", "<Switch> 必须提供 value。", element);
+    const children = draft.children.map((id) => drafts[id]).filter((value): value is NodeDraft => !!value);
+    if (children.some((child) => child.type !== "Case")) {
+      diagnostics.error("DUI1306", "<Switch> 的直接子项只能是 <Case>。", element);
+    }
+    const defaults = children.filter((child) =>
+      child.type === "Case" && child.properties.some((property) =>
+        property.name === "default" && property.value.kind === "constant" && property.value.value === true
+      )
+    );
+    if (defaults.length > 1) diagnostics.error("DUI1307", "<Switch> 最多只能有一个默认 <Case>。", element);
+  }
+  if (draft.type === "Case") {
+    if (draft.parentId < 0 || drafts[draft.parentId]?.type !== "Switch") {
+      diagnostics.error("DUI1308", "<Case> 只能作为 <Switch> 的直接子项。", element);
+    }
+    if (has("value") === has("default")) {
+      diagnostics.error("DUI1309", "<Case> 必须在 value 和 default 中选择一个。", element);
+    }
+  }
+  if (draft.type === "For") {
+    if (!has("each") || !has("key")) {
+      diagnostics.error("DUI1310", "<For> 必须提供 each 和稳定的 key。", element);
+    }
+    if (!draft.children.some((id) => !!drafts[id]?.templateScope)) {
+      diagnostics.error("DUI1311", "<For> 必须包含一个直接返回 JSX 的项目模板。", element);
+    }
+  }
+  if (draft.type === "VirtualList") {
+    if (!has("source") || !has("key") || !has("estimatedRowHeight")) {
+      diagnostics.error(
+        "DUI1312",
+        "<VirtualList> 必须提供 source、稳定的 key 和 estimatedRowHeight。",
+        element,
+      );
+    }
+    if (!draft.children.some((id) => !!drafts[id]?.templateScope)) {
+      diagnostics.error("DUI1313", "<VirtualList> 必须包含一个直接返回 JSX 的项目模板。", element);
+    }
+  }
 }
 
 function createValueNode(

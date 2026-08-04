@@ -227,17 +227,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
 
     private static bool IsVisible(UiNode node)
     {
-        if (node.GetProperty("visible") is bool visible && !visible)
-        {
-            return false;
-        }
-
-        if (string.Equals(node.GetProperty("display") as string, "none", StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        return node.Type != "If" || DuiValue.ToBoolean(node.GetProperty("when"));
+        return node.IsVisibleInTree();
     }
 
     private uint Background(UiNode node)

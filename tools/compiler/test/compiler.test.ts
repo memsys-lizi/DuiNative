@@ -58,6 +58,44 @@ test("rejects unsupported expressions", () => {
   );
 });
 
+test("compiles Switch cases and records complete list template scope", () => {
+  const result = compileDuiSource(`
+    import { Case, For, Switch, Text, defineView } from "@duinative/native";
+    export default defineView(({ model }) => (
+      <Switch value={model.page}>
+        <Case value="home"><Text value="主页" /></Case>
+        <Case default>
+          <For each={model.items} key="id">
+            {(item) => <Text value={item.name} />}
+          </For>
+        </Case>
+      </Switch>
+    ));
+  `);
+  const itemText = result.document.nodes.find((node) => node.templateScope === "item" && node.type === "Text");
+  assert.ok(itemText);
+  assert.equal(itemText.properties[0]?.value.kind, "binding");
+});
+
+test("rejects malformed structural controls", () => {
+  assert.throws(
+    () => compileDuiSource(`
+      import { Case, If, Switch, Text, defineView } from "@duinative/native";
+      export default defineView(() => (
+        <Switch value="x">
+          <Text value="不是 Case" />
+          <Case default><If><Text value="缺少条件" /></If></Case>
+          <Case default><Text value="重复默认项" /></Case>
+        </Switch>
+      ));
+    `),
+    (error) => error instanceof DuiCompileError &&
+      ["DUI1304", "DUI1306", "DUI1307"].every((code) =>
+        error.diagnostics.some((item) => item.code === code)
+      ),
+  );
+});
+
 test("detects tampered binary chunks", () => {
   const result = compileDuiSource(`
     import { Page, defineView } from "@duinative/native";

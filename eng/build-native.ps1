@@ -1,10 +1,11 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Release',
-    [string]$Root = (Split-Path -Parent $PSScriptRoot)
+    [string]$Root
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($Root)) { $Root = Split-Path -Parent $PSScriptRoot }
 & (Join-Path $PSScriptRoot 'ensure-native-toolchain.ps1') -Root $Root | Out-Host
 $tools = Get-Content (Join-Path $Root 'tools/toolchain/windows-toolchain.json') | ConvertFrom-Json
 $buildDir = Join-Path $Root "artifacts/native/build/windows-zig-x64/$Configuration"

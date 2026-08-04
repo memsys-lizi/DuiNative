@@ -61,6 +61,7 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
     {
         var layout = _layoutNodes[node.Id];
         var type = node.Type;
+        layout.SetVisible(node.IsVisibleInTree());
         layout.SetFlexDirection(type == "AppShell" || type == "Row" || type == "FormRow"
             ? DuiFlexDirection.Row
             : DuiFlexDirection.Column);

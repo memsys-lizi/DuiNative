@@ -10,6 +10,36 @@ namespace DuiNative.Tests;
 public sealed class DuiDocumentInstanceTests
 {
     [Fact]
+    public void IfAndSwitchCasesHaveDeterministicVisibility()
+    {
+        var root = Node(0, "Page");
+        var condition = Node(1, "If", root);
+        var switchNode = Node(2, "Switch", root);
+        var home = Node(3, "Case", switchNode);
+        var fallback = Node(4, "Case", switchNode);
+        root.Children = new[] { condition, switchNode };
+        switchNode.Children = new[] { home, fallback };
+        condition.SetProperty("when", false);
+        switchNode.SetProperty("value", "home");
+        home.SetProperty("value", "home");
+        fallback.SetProperty("default", true);
+
+        Assert.False(condition.IsVisibleInTree());
+        Assert.True(home.IsVisibleInTree());
+        Assert.False(fallback.IsVisibleInTree());
+
+        condition.SetProperty("when", true);
+        switchNode.SetProperty("value", "unknown");
+        Assert.True(condition.IsVisibleInTree());
+        Assert.False(home.IsVisibleInTree());
+        Assert.True(fallback.IsVisibleInTree());
+
+        root.SetProperty("visible", false);
+        Assert.False(condition.IsVisibleInTree());
+        Assert.False(fallback.IsVisibleInTree());
+    }
+
+    [Fact]
     public void OnlyReevaluatesBindingsDependingOnChangedValue()
     {
         using var stream = FixtureData.OpenValid();
@@ -53,5 +83,12 @@ public sealed class DuiDocumentInstanceTests
         public bool TryExecute(string commandPath, object?[] arguments) => false;
 
         public void Notify(string path) => DuiValueChanged?.Invoke(path);
+    }
+
+    private static UiNode Node(int id, string type, UiNode? parent = null)
+    {
+        var node = new UiNode(new DuiNodeData { Id = id, Type = type });
+        node.Parent = parent;
+        return node;
     }
 }

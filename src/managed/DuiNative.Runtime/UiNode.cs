@@ -59,6 +59,93 @@ public sealed class UiNode
             node.LayoutDirty = true;
         }
     }
+
+    internal bool IsVisibleInTree()
+    {
+        for (UiNode? current = this; current != null; current = current.Parent)
+        {
+            if (!current.IsLocallyVisible())
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool IsLocallyVisible()
+    {
+        if (GetProperty("visible") is bool visible && !visible)
+        {
+            return false;
+        }
+
+        if (string.Equals(GetProperty("display") as string, "none", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (Type == "If")
+        {
+            return DuiValue.ToBoolean(GetProperty("when"));
+        }
+
+        if (Type != "Case" || Parent?.Type != "Switch")
+        {
+            return true;
+        }
+
+        var selected = Parent.GetProperty("value");
+        var isDefault = DuiValue.ToBoolean(GetProperty("default"));
+        if (!isDefault)
+        {
+            return ValuesMatch(GetProperty("value"), selected);
+        }
+
+        foreach (var sibling in Parent.Children)
+        {
+            if (sibling.Type == "Case" && !DuiValue.ToBoolean(sibling.GetProperty("default")) &&
+                ValuesMatch(sibling.GetProperty("value"), selected))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool ValuesMatch(object? left, object? right)
+    {
+        if (Equals(left, right)) return true;
+        if (IsNumber(left) && IsNumber(right))
+        {
+            return Convert.ToDecimal(left) == Convert.ToDecimal(right);
+        }
+
+        return string.Equals(DuiValue.ToText(left), DuiValue.ToText(right), StringComparison.Ordinal);
+    }
+
+    private static bool IsNumber(object? value)
+    {
+        if (value == null) return false;
+        switch (System.Type.GetTypeCode(value.GetType()))
+        {
+            case TypeCode.Byte:
+            case TypeCode.SByte:
+            case TypeCode.UInt16:
+            case TypeCode.UInt32:
+            case TypeCode.UInt64:
+            case TypeCode.Int16:
+            case TypeCode.Int32:
+            case TypeCode.Int64:
+            case TypeCode.Decimal:
+            case TypeCode.Double:
+            case TypeCode.Single:
+                return true;
+            default:
+                return false;
+        }
+    }
 }
 
 public readonly struct DuiRect
@@ -87,6 +174,7 @@ internal static class DuiPropertyMetadata
         {
             case "display":
             case "visible":
+            case "when":
             case "width":
             case "height":
             case "class":

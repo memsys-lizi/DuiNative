@@ -3,10 +3,11 @@ param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Release',
     [switch]$DeployMod,
     [switch]$AutoLaunchGame,
-    [string]$Root = (Split-Path -Parent $PSScriptRoot)
+    [string]$Root
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($Root)) { $Root = Split-Path -Parent $PSScriptRoot }
 $hostProject = Join-Path $Root 'examples/ADOFAI/DuiNative.Host.v1/DuiNative.Host.v1.csproj'
 $showcaseProject = Join-Path $Root 'examples/ADOFAI/DuiNative.ADOFAI.Showcase/DuiNative.ADOFAI.Showcase.csproj'
 $hostBin = Join-Path $Root "examples/ADOFAI/DuiNative.Host.v1/bin/$Configuration"

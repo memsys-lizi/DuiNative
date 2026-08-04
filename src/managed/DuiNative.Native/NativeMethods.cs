@@ -159,6 +159,9 @@ internal static class NativeMethods
     internal static extern void dui_layout_set_justify_content(IntPtr node, int value);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_set_display(IntPtr node, int visible);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void dui_layout_set_gap(IntPtr node, float value);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]

@@ -1,9 +1,8 @@
 [CmdletBinding()]
-param(
-    [string]$Root = (Split-Path -Parent $PSScriptRoot)
-)
+param([string]$Root)
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($Root)) { $Root = Split-Path -Parent $PSScriptRoot }
 $toolRoot = Join-Path $Root 'tools/toolchain'
 $downloadRoot = Join-Path $toolRoot 'downloads'
 $cmakeVersion = '4.1.0'

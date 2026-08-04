@@ -57,5 +57,10 @@ public sealed class NativeSmokeTests
         Assert.Equal(600, root.Height, 2);
         Assert.Equal(400, child.Width, 2);
         Assert.Equal(100, child.Height, 2);
+
+        child.SetVisible(false);
+        root.Calculate(800, 600);
+        Assert.Equal(0, child.Width, 2);
+        Assert.Equal(0, child.Height, 2);
     }
 }

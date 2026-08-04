@@ -341,6 +341,10 @@ void dui_layout_set_justify_content(DuiLayoutNode* node, int32_t value) {
     if (node != nullptr) YGNodeStyleSetJustifyContent(node->yoga, static_cast<YGJustify>(value));
 }
 
+void dui_layout_set_display(DuiLayoutNode* node, int32_t visible) {
+    if (node != nullptr) YGNodeStyleSetDisplay(node->yoga, visible != 0 ? YGDisplayFlex : YGDisplayNone);
+}
+
 void dui_layout_set_gap(DuiLayoutNode* node, float value) {
     if (node != nullptr) YGNodeStyleSetGap(node->yoga, YGGutterAll, value);
 }
