@@ -6,7 +6,7 @@ import path from "node:path";
 import { compileDuiSource } from "../src/compiler.js";
 import { readDuib, writeDuib } from "../src/binary.js";
 import { DuiCompileError } from "../src/diagnostics.js";
-import { initializeProject } from "../src/scaffold.js";
+import { createProject, initializeProject } from "../src/scaffold.js";
 
 test("compiles TSX, local state, bindings and CSS", () => {
   const result = compileDuiSource(`
@@ -151,6 +151,25 @@ test("init creates a portable editor project and preserves existing scripts", as
     assert.equal(packageJson.scripts.build, "dotnet build");
     assert.equal(packageJson.scripts["dui:check"], "dui check");
     assert.equal(packageJson.devDependencies["@duinative/native"], "0.1.0-dev");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("create normalizes pnpm metadata written by pnpm init", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "duinative-create-"));
+  try {
+    await writeFile(path.join(root, "package.json"), JSON.stringify({
+      name: "new-mod",
+      devEngines: {
+        packageManager: { name: "pnpm", version: "^11.13.1", onFail: "download" },
+      },
+    }));
+    await createProject(root);
+    const packageJson = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
+    assert.equal(packageJson.packageManager, "pnpm@11.20.0");
+    assert.equal(packageJson.devEngines.packageManager.version, "11.20.0");
+    assert.equal(packageJson.devEngines.packageManager.onFail, "download");
   } finally {
     await rm(root, { recursive: true, force: true });
   }

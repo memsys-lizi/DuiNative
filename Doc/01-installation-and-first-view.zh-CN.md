@@ -62,6 +62,8 @@ code .
 
 `dui doctor` 全部显示 `OK` 才算环境完整。仓库的自动测试会在系统临时目录执行同样的隔离安装，确保它没有偷偷使用源码仓库。
 
+当前 `0.1.0-dev` 整合包已经在仓库之外的 Windows 临时目录实际走通过一次完整流程：安装两个本地 `.tgz`、执行 `dui create`、再次安装依赖、执行 `dui doctor`，最后生成 `obj/dui/Main.duib`。新建命令还会统一 pnpm 版本说明，避免 `pnpm init` 和 DuiNative 分别写入不同版本而反复报警。
+
 ## 4. 第一个 `.dui.tsx`
 
 `UI/Main.dui.tsx`：

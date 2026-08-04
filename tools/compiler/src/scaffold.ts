@@ -3,7 +3,7 @@ import path from "node:path";
 
 export async function createProject(directory: string): Promise<void> {
   const root = path.resolve(directory);
-  await initializeProject(root);
+  await initializeProject(root, true);
   await writeNew(path.join(root, "UI", "Main.dui.tsx"), `import {
   AppShell,
   Button,
@@ -34,7 +34,7 @@ export default defineView<MainModel, MainCommands>(({ model, command }) => (
 `);
 }
 
-export async function initializeProject(directory: string): Promise<void> {
+export async function initializeProject(directory: string, normalizePackageManager = false): Promise<void> {
   const root = path.resolve(directory);
   await mkdir(path.join(root, "UI"), { recursive: true });
   await mkdir(path.join(root, "Assets"), { recursive: true });
@@ -66,7 +66,7 @@ export async function initializeProject(directory: string): Promise<void> {
   await writeNew(path.join(root, ".vscode", "extensions.json"), JSON.stringify({
     recommendations: ["memsys-lizi.duinative-vscode"],
   }, null, 2) + "\n");
-  await mergePackageJson(root);
+  await mergePackageJson(root, normalizePackageManager);
   await mergeGitIgnore(root);
 }
 
@@ -123,7 +123,7 @@ function mapType(value: string): string {
   return plain;
 }
 
-async function mergePackageJson(root: string): Promise<void> {
+async function mergePackageJson(root: string, normalizePackageManager: boolean): Promise<void> {
   const file = path.join(root, "package.json");
   let value: Record<string, unknown> = {};
   try {
@@ -141,7 +141,19 @@ async function mergePackageJson(root: string): Promise<void> {
   dependencies.typescript ??= "npm:@typescript/typescript6@6.0.2";
   value.name ??= path.basename(root).toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
   value.private ??= true;
-  value.packageManager ??= "pnpm@11.20.0";
+  const devEngines = asUnknownRecord(value.devEngines);
+  const developmentPackageManager = asUnknownRecord(devEngines.packageManager);
+  if (normalizePackageManager) {
+    value.packageManager = "pnpm@11.20.0";
+    if (Object.keys(developmentPackageManager).length !== 0) {
+      developmentPackageManager.name = "pnpm";
+      developmentPackageManager.version = "11.20.0";
+      devEngines.packageManager = developmentPackageManager;
+      value.devEngines = devEngines;
+    }
+  } else if (value.packageManager === undefined && Object.keys(developmentPackageManager).length === 0) {
+    value.packageManager = "pnpm@11.20.0";
+  }
   value.scripts = scripts;
   value.devDependencies = dependencies;
   await writeFile(file, JSON.stringify(value, null, 2) + "\n");
@@ -166,6 +178,12 @@ async function writeNew(file: string, content: string): Promise<void> {
 function asRecord(value: unknown): Record<string, string> {
   return value && typeof value === "object" && !Array.isArray(value)
     ? value as Record<string, string>
+    : {};
+}
+
+function asUnknownRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
     : {};
 }
 

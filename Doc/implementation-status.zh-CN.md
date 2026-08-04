@@ -25,11 +25,12 @@
 - 对话框/右键菜单 Escape 关闭、模态弹窗阻止后层控件、通用游戏输入阻止接口，以及 ADOFAI `RDInput` 实际阻止补丁。
 - CLI、MSBuild、LSP、VS Code 扩展源码、Rider 插件源码、三平台 CI 和 SBOM 生成。
 - Windows Mono 开发者打包脚本会一次生成 TSX 工具包、C# 包、VS Code 插件、共享宿主、Showcase 和带校验值的整合压缩包；不会部署或启动游戏。
+- 已用该整合包在仓库外的新目录完成安装、`dui create`、`dui doctor` 和 `dui build`，并得到独立的 `Main.duib`；这条记录证明 TSX 工具包不依赖作者源码目录。
 
 ## Windows Mono 1.0.0 还要完成什么
 
 - 处理用户在当前电脑实际打开 Showcase 后发现的显示、输入和隐藏问题。
-- 让“保存 `.dui.tsx`、安全编译、游戏内热更新”成为一条可靠且讲得清楚的开发流程。
+- 继续根据当前电脑中的真实游戏表现收尾“保存 `.dui.tsx`、安全编译、游戏内热更新”流程。
 - 整理并冻结当前会用到的 Windows Unity Mono 公共接口，补齐从创建项目到 ADOFAI 部署的完整教程。
 - 生成开发者可以安装的工具包、共享宿主包和 Showcase 包，并把版本改为 `1.0.0`。
 
