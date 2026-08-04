@@ -63,6 +63,19 @@ public sealed class DuiNativeContext : IDisposable
     public void PopId() => NativeMethods.dui_pop_id();
     public bool InvisibleButton(DuiUtf8String stableId, float width, float height) =>
         NativeMethods.dui_invisible_button(stableId.Pointer, width, height) != 0;
+    public bool InputText(
+        DuiUtf8String stableId,
+        float x,
+        float y,
+        float width,
+        DuiUtf8InputBuffer buffer) =>
+        NativeMethods.dui_input_text(
+            stableId.Pointer,
+            x,
+            y,
+            width,
+            buffer.Pointer,
+            new UIntPtr((uint)buffer.Capacity)) != 0;
     public bool ItemHovered => NativeMethods.dui_item_hovered() != 0;
     public bool ItemActive => NativeMethods.dui_item_active() != 0;
     public void DrawFilledRect(float x1, float y1, float x2, float y2, uint color, float rounding) =>

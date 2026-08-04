@@ -77,6 +77,13 @@ DUINATIVE_API void dui_set_cursor(float x, float y);
 DUINATIVE_API void dui_push_id(int32_t id);
 DUINATIVE_API void dui_pop_id(void);
 DUINATIVE_API uint8_t dui_invisible_button(const char* stable_id, float width, float height);
+DUINATIVE_API uint8_t dui_input_text(
+    const char* stable_id,
+    float x,
+    float y,
+    float width,
+    char* buffer,
+    size_t capacity);
 DUINATIVE_API uint8_t dui_item_hovered(void);
 DUINATIVE_API uint8_t dui_item_active(void);
 DUINATIVE_API void dui_text_size(const char* text, float* width, float* height);

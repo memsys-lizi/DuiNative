@@ -182,6 +182,23 @@ uint8_t dui_invisible_button(const char* stable_id, float width, float height) {
     return ImGui::InvisibleButton(stable_id, ImVec2(width, height)) ? 1 : 0;
 }
 
+uint8_t dui_input_text(
+    const char* stable_id,
+    float x,
+    float y,
+    float width,
+    char* buffer,
+    size_t capacity) {
+    if (buffer == nullptr || capacity == 0) return 0;
+    ImGui::SetCursorScreenPos(ImVec2(x, y));
+    ImGui::SetNextItemWidth(width);
+    return ImGui::InputText(
+        stable_id == nullptr ? "##DuiNative.Input" : stable_id,
+        buffer,
+        capacity,
+        ImGuiInputTextFlags_None) ? 1 : 0;
+}
+
 uint8_t dui_item_hovered() {
     return ImGui::IsItemHovered() ? 1 : 0;
 }

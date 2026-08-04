@@ -48,6 +48,11 @@ internal static class DuiUnityInput
             if (Input.GetKeyUp(key.Unity)) context.AddKey(key.ImGui, false);
         }
 
+        context.AddKey(4096, Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl));
+        context.AddKey(8192, Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
+        context.AddKey(16384, Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt));
+        context.AddKey(32768, Input.GetKey(KeyCode.LeftWindows) || Input.GetKey(KeyCode.RightWindows));
+
         if (!string.IsNullOrEmpty(Input.inputString))
         {
             context.AddText(Input.inputString);

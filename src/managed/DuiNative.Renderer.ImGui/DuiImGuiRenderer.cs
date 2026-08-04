@@ -15,6 +15,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         new Dictionary<int, DuiUtf8String>();
     private readonly Dictionary<string, DuiUtf8String> _text =
         new Dictionary<string, DuiUtf8String>(StringComparer.Ordinal);
+    private readonly Dictionary<int, DuiUtf8InputBuffer> _inputBuffers =
+        new Dictionary<int, DuiUtf8InputBuffer>();
 
     public DuiImGuiRenderer(
         DuiDocumentInstance instance,
@@ -65,6 +67,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
 
         _nodeIds.Clear();
         _text.Clear();
+        foreach (var value in _inputBuffers.Values) value.Dispose();
+        _inputBuffers.Clear();
     }
 
     private void OnNodeRemoved(int id)
@@ -73,6 +77,11 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         {
             value.Dispose();
             _nodeIds.Remove(id);
+        }
+        if (_inputBuffers.TryGetValue(id, out var buffer))
+        {
+            buffer.Dispose();
+            _inputBuffers.Remove(id);
         }
     }
 
@@ -118,6 +127,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
                 break;
             case "SearchBar":
             case "TextInput":
+                DrawTextInput(node, rect);
+                break;
             case "NumberInput":
             case "Select":
             case "ColorPicker":
@@ -225,6 +236,21 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         _native.DrawFilledRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.PanelRaised, Theme.Radius);
         _native.DrawRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.Border, Theme.Radius, 1);
         DrawText(node, rect.X + 10, rect.Y + 8);
+    }
+
+    private void DrawTextInput(UiNode node, DuiRect rect)
+    {
+        if (!_inputBuffers.TryGetValue(node.Id, out var buffer))
+        {
+            buffer = new DuiUtf8InputBuffer();
+            _inputBuffers.Add(node.Id, buffer);
+        }
+
+        buffer.Set(DuiValue.ToText(node.GetProperty("value")));
+        if (_native.InputText(NodeId(node.Id), rect.X, rect.Y, rect.Width, buffer))
+        {
+            _instance.Invoke(node, "onChange", buffer.ReadChanged());
+        }
     }
 
     private void DrawHeading(UiNode node, DuiRect rect)

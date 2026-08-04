@@ -22,7 +22,7 @@ namespace UnityEngine
     public struct Color32 { public byte r,g,b,a; public Color32(byte r,byte g,byte b,byte a){this.r=r;this.g=g;this.b=b;this.a=a;} }
     public struct Rect { public Rect(float x,float y,float w,float h){} }
     public struct Matrix4x4 { public static Matrix4x4 identity => default; public static Matrix4x4 Ortho(float l,float r,float b,float t,float n,float f)=>default; }
-    public enum KeyCode { F8, Tab, LeftArrow, RightArrow, UpArrow, DownArrow, Return, Escape, Backspace, Delete, Home, End, A, C, V, X, Y, Z }
+    public enum KeyCode { F8, Tab, LeftArrow, RightArrow, UpArrow, DownArrow, Return, Escape, Backspace, Delete, Home, End, LeftControl, RightControl, LeftShift, RightShift, LeftAlt, RightAlt, LeftWindows, RightWindows, A, C, V, X, Y, Z }
     public static class Input
     {
         public static Vector3 mousePosition => default;
@@ -32,6 +32,7 @@ namespace UnityEngine
         public static bool GetMouseButtonUp(int i)=>false;
         public static bool GetKeyDown(KeyCode key)=>false;
         public static bool GetKeyUp(KeyCode key)=>false;
+        public static bool GetKey(KeyCode key)=>false;
     }
     public enum TextureFormat { RGBA32 }
     public enum TextureWrapMode { Clamp }

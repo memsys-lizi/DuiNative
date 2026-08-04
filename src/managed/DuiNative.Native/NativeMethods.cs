@@ -83,6 +83,15 @@ internal static class NativeMethods
     internal static extern byte dui_invisible_button(IntPtr stableId, float width, float height);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_input_text(
+        IntPtr stableId,
+        float x,
+        float y,
+        float width,
+        IntPtr buffer,
+        UIntPtr capacity);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern byte dui_item_hovered();
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]

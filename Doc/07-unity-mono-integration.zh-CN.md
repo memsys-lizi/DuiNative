@@ -36,7 +36,6 @@ host.OpenFile(duibPath, modelAdapter, hotReload: true);
 
 ## 输入和渲染现状
 
-当前链路已覆盖旧 Input API 的基础鼠标、键盘和滚轮，并通过 Unity 动态网格提交 Dear ImGui 绘制结果。中文字体可从系统字体加载。
+当前链路已覆盖旧 Input API 的基础鼠标、键盘、滚轮、修饰键和 UTF-8 文本，并通过 Unity 动态网格提交 Dear ImGui 绘制结果。中文字体可从系统字体加载，`TextInput` / `SearchBar` 已能进行原生文本编辑。
 
-中文输入法正在输入但尚未确认的拼音文本、新 Input System、手柄、剪贴板、通用游戏输入阻断，以及 Built-in/URP/HDRP 的完整模糊适配仍是稳定版必做项。
-
+中文输入法正在输入但尚未确认的拼音文本和候选窗口位置、新 Input System、手柄、剪贴板跨平台实测、通用游戏输入阻断，以及 Built-in/URP/HDRP 的完整模糊适配仍是稳定版必做项。

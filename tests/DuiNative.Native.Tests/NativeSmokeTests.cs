@@ -32,6 +32,13 @@ public sealed class NativeSmokeTests
         context.BeginSurface(surfaceId, 0, 0, 800, 600);
         context.DrawFilledRect(10, 10, 220, 60, 0xff332211, 8);
         context.DrawText(20, 20, 0xffffffff, text);
+        using (var inputId = new DuiUtf8String("##native-input"))
+        using (var input = new DuiUtf8InputBuffer())
+        {
+            input.Set("中文输入");
+            context.InputText(inputId, 20, 80, 200, input);
+            Assert.Equal("中文输入", input.ReadChanged());
+        }
         using (var listId = new DuiUtf8String("##native-virtual-list"))
         {
             context.BeginVirtualList(
