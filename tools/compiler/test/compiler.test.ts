@@ -79,8 +79,8 @@ test("compiles Switch cases and records complete list template scope", () => {
 
 test("compiles menus, empty states, and table sorting contracts", () => {
   const result = compileDuiSource(`
-    import { ContextMenu, EmptyState, Table, Text, defineView } from "@duinative/native";
-    export default defineView(({ model, command }) => (
+    import { ContextMenu, EmptyState, LogViewer, Plot, Table, defineView } from "@duinative/native";
+    export default defineView(({ model, command, local }) => (
       <ContextMenu
         items={[{ id: "open", label: "打开", shortcut: "Enter" }]}
         onSelect={command.runMenuAction}
@@ -92,8 +92,12 @@ test("compiles menus, empty states, and table sorting contracts", () => {
           sortKey={model.sortKey}
           sortDirection={model.sortDirection}
           onSort={command.sortRows}
-          columns={[{ key: "name", label: "名称", sortable: true }]}
+          onCellChange={command.setCell}
+          onColumnResize={command.resizeColumn}
+          columns={[{ key: "name", label: "名称", sortable: true, resizable: true, editable: "text" }]}
         />
+        <Plot source={model.multiPlot} />
+        <LogViewer source={model.logs} filter={model.logSearch} levels={["warning", "error"]} showCopy />
       </ContextMenu>
     ));
   `);

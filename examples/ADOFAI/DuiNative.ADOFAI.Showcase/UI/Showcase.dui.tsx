@@ -38,7 +38,7 @@ import {
   type DuiCommand,
   type DuiLogSource,
   type DuiKeySource,
-  type DuiPlotSource,
+  type DuiMultiPlotSource,
   type DuiTreeSource,
 } from "@duinative/native";
 
@@ -56,7 +56,7 @@ interface ShowcaseModel {
   readonly dialogOpen: boolean;
   readonly toastVisible: boolean;
   readonly telemetryOpen: boolean;
-  readonly frameTimes: DuiPlotSource;
+  readonly frameTimes: DuiMultiPlotSource;
   readonly runtimeLogs: DuiLogSource;
   readonly dataComponentsOpen: boolean;
   readonly selectedMetric: number;
@@ -97,6 +97,8 @@ interface ShowcaseCommands {
   readonly setSelectedMetric: DuiCommand<readonly [value: string | number]>;
   readonly sortMetrics: DuiCommand<readonly [key: "id" | "name" | "value", direction: "ascending" | "descending"]>;
   readonly runMenuAction: DuiCommand<readonly [id: string]>;
+  readonly setMetricCell: DuiCommand<readonly [rowKey: string | number, column: "id" | "name" | "value", value: string | number]>;
+  readonly resizeMetricColumn: DuiCommand<readonly [column: "id" | "name" | "value", width: number]>;
   readonly setMenuHotkey: DuiCommand<readonly [value: string]>;
   readonly setImportedFile: DuiCommand<readonly [value: string]>;
   readonly simulateWork: DuiCommand<readonly []>;
@@ -105,6 +107,7 @@ interface ShowcaseCommands {
 
 export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, local }) => {
   const search = local.string("search", "");
+  const logSearch = local.string("logSearch", "");
 
   return (
     <AppShell
@@ -315,7 +318,16 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
           onOpenChange={command.setTelemetryOpen}
         >
           <Plot label="最近 240 帧耗时（毫秒）" height={150} source={model.frameTimes} />
-          <LogViewer height={180} rowHeight={24} follow source={model.runtimeLogs} />
+          <SearchBar label="搜索运行日志" value={logSearch.value} onChange={logSearch.set} />
+          <LogViewer
+            height={180}
+            rowHeight={24}
+            follow
+            filter={logSearch.value}
+            levels={["information", "warning", "error"]}
+            showCopy
+            source={model.runtimeLogs}
+          />
         </Section>
 
         <Section
@@ -333,9 +345,11 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
             sortKey={model.metricSortKey}
             sortDirection={model.metricSortDirection}
             onSort={command.sortMetrics}
+            onCellChange={command.setMetricCell}
+            onColumnResize={command.resizeMetricColumn}
             columns={[
-              { key: "name", label: "项目", width: 150, sortable: true },
-              { key: "value", label: "当前值", sortable: true },
+              { key: "name", label: "项目", width: 150, sortable: true, resizable: true, editable: "text" },
+              { key: "value", label: "当前值", sortable: true, resizable: true, editable: "text" },
             ]}
           />
           <Tree height={160} source={model.componentTree} />

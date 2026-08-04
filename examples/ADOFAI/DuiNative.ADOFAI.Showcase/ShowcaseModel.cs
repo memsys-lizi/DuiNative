@@ -23,7 +23,9 @@ public sealed class ShowcaseModel
         DialogOpen = new DuiSignal<bool>(false);
         ToastVisible = new DuiSignal<bool>(false);
         TelemetryOpen = new DuiSignal<bool>(false);
-        FrameTimes = new DuiPlotBuffer(240);
+        FrameTimes = new DuiMultiPlotBuffer(240);
+        _frameTimeSeries = FrameTimes.AddSeries("frame", "实际帧耗时", "#63E6C2");
+        _frameBudgetSeries = FrameTimes.AddSeries("budget", "60 FPS 预算", "#FFBE50");
         RuntimeLogs = new DuiLogBuffer(200);
         RuntimeLogs.Add("高频日志通道已连接");
         DataComponentsOpen = new DuiSignal<bool>(false);
@@ -91,7 +93,9 @@ public sealed class ShowcaseModel
     [DuiValue] public DuiSignal<bool> DialogOpen { get; }
     [DuiValue] public DuiSignal<bool> ToastVisible { get; }
     [DuiValue] public DuiSignal<bool> TelemetryOpen { get; }
-    [DuiValue] public DuiPlotBuffer FrameTimes { get; }
+    private readonly int _frameTimeSeries;
+    private readonly int _frameBudgetSeries;
+    [DuiValue] public DuiMultiPlotBuffer FrameTimes { get; }
     [DuiValue] public DuiLogBuffer RuntimeLogs { get; }
     [DuiValue] public DuiSignal<bool> DataComponentsOpen { get; }
     [DuiValue] public DuiSignal<int> SelectedMetric { get; }
@@ -225,6 +229,28 @@ public sealed class ShowcaseModel
     }
 
     [DuiCommand]
+    public void SetMetricCell(int rowKey, string column, object value)
+    {
+        for (var index = 0; index < Metrics.Count; index++)
+        {
+            var metric = Metrics[index];
+            if (metric.Id != rowKey) continue;
+            var text = value?.ToString() ?? string.Empty;
+            Metrics.Replace(index, column == "name"
+                ? new ShowcaseMetric(metric.Id, text, metric.Value)
+                : new ShowcaseMetric(metric.Id, metric.Name, text));
+            Status.Value = "已修改表格单元格";
+            return;
+        }
+    }
+
+    [DuiCommand]
+    public void ResizeMetricColumn(string column, float width)
+    {
+        Status.Value = "列“" + column + "”宽度：" + width.ToString("F0");
+    }
+
+    [DuiCommand]
     public void RunMenuAction(string id)
     {
         Status.Value = "菜单操作：" + id;
@@ -249,8 +275,10 @@ public sealed class ShowcaseModel
 
     public void RecordFrame(float milliseconds)
     {
-        FrameTimes.Add(milliseconds);
-        if (FrameTimes.Version % 120 == 0)
+        var sample = FrameTimes.Version / 2f;
+        FrameTimes.Add(_frameTimeSeries, sample, milliseconds);
+        FrameTimes.Add(_frameBudgetSeries, sample, 16.667f);
+        if (FrameTimes.Version % 240 == 0)
         {
             RuntimeLogs.Add("已采集 " + FrameTimes.Version + " 帧；当前 " + milliseconds.ToString("F2") + " ms");
         }

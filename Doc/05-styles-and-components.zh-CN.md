@@ -182,13 +182,16 @@ Section:hover {
   height={180}
   rowHeight={24}
   follow
+  filter={logSearch.value}
+  levels={["information", "warning", "error"]}
+  showCopy
   source={model.runtimeLogs}
 />
 ```
 
-`Plot` 会直接读取 C# 点数据并绘制折线，不会为每个点建立 UI 节点。`LogViewer` 只绘制当前能看到的日志行；`follow` 为 `true` 时，新日志到来后会跟随到底部。固定容量、主线程写入和自定义数据源的说明见 [C# 数据与操作](04-csharp-models-and-commands.zh-CN.md#高频曲线和日志)。
+`Plot` 可以读取单曲线 `DuiPlotBuffer`，也可以读取多曲线 `DuiMultiPlotBuffer`；后者会显示图例并用不同颜色绘制。它不会为每个点建立 UI 节点。`LogViewer` 只绘制当前能看到的日志行；`filter` 不区分大小写搜索消息，`levels` 控制显示哪些级别，`follow` 为 `true` 时新日志到来后会跟随到底部。点击一行再点“复制所选日志”可以复制完整消息；当前系统剪贴板已在 Windows 接通，Linux 和 macOS 仍会安全显示为不可用。固定容量、主线程写入和自定义数据源的说明见 [C# 数据与操作](04-csharp-models-and-commands.zh-CN.md#高频曲线和日志)。
 
-当前 `Plot` 已提供单条自动缩放折线；鼠标移到曲线上时，会吸附到最近的数据点并显示横纵坐标。`LogViewer` 已提供级别颜色、交替行背景、可视行裁剪和跟随模式。多曲线、日志搜索和复制属于后续高级数据组件阶段。
+鼠标移到曲线上时，会吸附到最近的数据点并显示曲线名称与横纵坐标。日志的搜索索引只在数据、搜索文字或级别变化时重建，稳定显示不会每帧重新扫描全部消息。
 
 ## 表格、树和按键显示
 
@@ -204,14 +207,18 @@ Section:hover {
   sortKey={model.playerSortKey}
   sortDirection={model.playerSortDirection}
   onSort={command.sortPlayers}
+  onCellChange={command.setPlayerCell}
+  onColumnResize={command.resizePlayerColumn}
   columns={[
-    { key: "name", label: "玩家", width: 160, sortable: true },
+    { key: "name", label: "玩家", width: 160, sortable: true, resizable: true, editable: "text" },
     { key: "score", label: "分数", sortable: true },
   ]}
 />
 ```
 
-如果把 `score` 拼错，编辑器会直接提示。表格包含固定表头、交替行背景、选中状态和滚动裁剪，只会读取当前屏幕内的单元格。点击带 `sortable: true` 的表头时，框架把列名和升降顺序交给 `onSort`；C# 负责按游戏真正需要的规则重排数据。当前尚未加入拖动列宽和单元格编辑。
+如果把 `score` 拼错，编辑器会直接提示。表格包含固定表头、交替行背景、选中状态和滚动裁剪，只会读取当前屏幕内的单元格。点击带 `sortable: true` 的表头时，框架把列名和升降顺序交给 `onSort`；C# 负责按游戏真正需要的规则重排数据。
+
+`resizable: true` 允许拖动表头右边缘，`onColumnResize` 会收到最终列名和新宽度，Mod 可以选择保存它。`editable: "text"` 或 `"number"` 允许双击单元格原地编辑；按 Enter 或点击别处后，`onCellChange` 收到行编号、列名和新值。框架只提供编辑器，不直接篡改 C# 列表。
 
 ```tsx
 <Tree height={200} source={model.components} onToggle={command.saveTreeState} />

@@ -684,16 +684,20 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
     {
         _native.DrawFilledRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.PanelRaised, Theme.Radius);
         _native.DrawRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.Border, Theme.Radius, 1);
-        var source = node.GetProperty("source") as IDuiPlotSource;
-        if (source == null || source.Count == 0)
+        var single = node.GetProperty("source") as IDuiPlotSource;
+        var multiple = node.GetProperty("source") as IDuiMultiPlotSource;
+        var seriesCount = multiple?.SeriesCount ?? (single == null ? 0 : 1);
+        if (seriesCount == 0 || TotalPlotPointCount(single, multiple, seriesCount) == 0)
         {
             _native.DrawText(rect.X + 12, rect.Y + 10, Theme.MutedText, Utf8("暂无曲线数据"));
             return;
         }
 
         var label = DuiValue.ToText(node.GetProperty("label"));
-        var top = rect.Y + (label.Length == 0 ? 8 : 28);
+        var hasLegend = multiple != null && seriesCount > 1;
+        var top = rect.Y + (label.Length == 0 ? 8 : 28) + (hasLegend ? 22 : 0);
         if (label.Length != 0) _native.DrawText(rect.X + 10, rect.Y + 7, Theme.Text, Utf8(label));
+        if (hasLegend) DrawPlotLegend(multiple!, rect, seriesCount, label.Length == 0 ? rect.Y + 7 : rect.Y + 29);
         var left = rect.X + 10;
         var right = rect.Right - 10;
         var bottom = rect.Bottom - 10;
@@ -701,13 +705,17 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         var maximumX = float.MinValue;
         var minimumY = float.MaxValue;
         var maximumY = float.MinValue;
-        for (var index = 0; index < source.Count; index++)
+        for (var seriesIndex = 0; seriesIndex < seriesCount; seriesIndex++)
         {
-            if (!source.TryGetPoint(index, out var x, out var y)) continue;
-            minimumX = Math.Min(minimumX, x);
-            maximumX = Math.Max(maximumX, x);
-            minimumY = Math.Min(minimumY, y);
-            maximumY = Math.Max(maximumY, y);
+            var pointCount = PlotPointCount(single, multiple, seriesIndex);
+            for (var pointIndex = 0; pointIndex < pointCount; pointIndex++)
+            {
+                if (!TryPlotPoint(single, multiple, seriesIndex, pointIndex, out var x, out var y)) continue;
+                minimumX = Math.Min(minimumX, x);
+                maximumX = Math.Max(maximumX, x);
+                minimumY = Math.Min(minimumY, y);
+                maximumY = Math.Max(maximumY, y);
+            }
         }
         if (minimumX == float.MaxValue) return;
         if (Math.Abs(maximumX - minimumX) < float.Epsilon) maximumX = minimumX + 1;
@@ -722,9 +730,6 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             _native.DrawLine(left, y, right, y, Theme.Border, 1);
         }
 
-        var hasPrevious = false;
-        var previousX = 0f;
-        var previousY = 0f;
         var mouseOverPlot = _native.IsMouseHovering(left, top, right, bottom);
         var mouseX = 0f;
         if (mouseOverPlot) _native.GetMousePosition(out mouseX, out _);
@@ -733,38 +738,100 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         var nearestDrawY = 0f;
         var nearestX = 0f;
         var nearestY = 0f;
-        for (var index = 0; index < source.Count; index++)
+        var nearestSeries = 0;
+        for (var seriesIndex = 0; seriesIndex < seriesCount; seriesIndex++)
         {
-            if (!source.TryGetPoint(index, out var x, out var y)) continue;
-            var drawX = left + (x - minimumX) / (maximumX - minimumX) * (right - left);
-            var drawY = bottom - (y - minimumY) / (maximumY - minimumY) * (bottom - top);
-            if (hasPrevious) _native.DrawLine(previousX, previousY, drawX, drawY, Theme.Accent, 2);
-            previousX = drawX;
-            previousY = drawY;
-            hasPrevious = true;
-            if (mouseOverPlot)
+            var color = PlotSeriesColor(multiple, seriesIndex);
+            var hasPrevious = false;
+            var previousX = 0f;
+            var previousY = 0f;
+            var pointCount = PlotPointCount(single, multiple, seriesIndex);
+            for (var pointIndex = 0; pointIndex < pointCount; pointIndex++)
             {
-                var distance = Math.Abs(drawX - mouseX);
-                if (distance < nearestDistance)
+                if (!TryPlotPoint(single, multiple, seriesIndex, pointIndex, out var x, out var y)) continue;
+                var drawX = left + (x - minimumX) / (maximumX - minimumX) * (right - left);
+                var drawY = bottom - (y - minimumY) / (maximumY - minimumY) * (bottom - top);
+                if (hasPrevious) _native.DrawLine(previousX, previousY, drawX, drawY, color, 2);
+                previousX = drawX;
+                previousY = drawY;
+                hasPrevious = true;
+                if (mouseOverPlot)
                 {
-                    nearestDistance = distance;
-                    nearestDrawX = drawX;
-                    nearestDrawY = drawY;
-                    nearestX = x;
-                    nearestY = y;
+                    var distance = Math.Abs(drawX - mouseX);
+                    if (distance < nearestDistance)
+                    {
+                        nearestDistance = distance;
+                        nearestDrawX = drawX;
+                        nearestDrawY = drawY;
+                        nearestX = x;
+                        nearestY = y;
+                        nearestSeries = seriesIndex;
+                    }
                 }
             }
         }
         if (mouseOverPlot && nearestDistance != float.MaxValue)
         {
             _native.DrawLine(nearestDrawX, top, nearestDrawX, bottom, Theme.BorderHover, 1);
-            _native.DrawFilledRect(nearestDrawX - 4, nearestDrawY - 4, nearestDrawX + 4, nearestDrawY + 4, Theme.Accent, 4);
+            _native.DrawFilledRect(nearestDrawX - 4, nearestDrawY - 4, nearestDrawX + 4, nearestDrawY + 4, PlotSeriesColor(multiple, nearestSeries), 4);
+            var seriesLabel = PlotSeriesLabel(multiple, nearestSeries);
             _pendingTooltipText = string.Format(
                 CultureInfo.InvariantCulture,
-                "X: {0:0.###}   Y: {1:0.###}",
+                "{0}X: {1:0.###}   Y: {2:0.###}",
+                seriesLabel.Length == 0 ? string.Empty : seriesLabel + "   ",
                 nearestX,
                 nearestY);
             _pendingTooltipTarget = new DuiRect(nearestDrawX - 2, nearestDrawY - 2, 4, 4);
+        }
+    }
+
+    private static int TotalPlotPointCount(IDuiPlotSource? single, IDuiMultiPlotSource? multiple, int seriesCount)
+    {
+        if (single != null) return single.Count;
+        var count = 0;
+        for (var index = 0; index < seriesCount; index++) count += multiple!.GetPointCount(index);
+        return count;
+    }
+
+    private static int PlotPointCount(IDuiPlotSource? single, IDuiMultiPlotSource? multiple, int seriesIndex) =>
+        single != null ? single.Count : multiple!.GetPointCount(seriesIndex);
+
+    private static bool TryPlotPoint(
+        IDuiPlotSource? single, IDuiMultiPlotSource? multiple, int seriesIndex, int pointIndex,
+        out float x, out float y) =>
+        single != null
+            ? single.TryGetPoint(pointIndex, out x, out y)
+            : multiple!.TryGetPoint(seriesIndex, pointIndex, out x, out y);
+
+    private string PlotSeriesLabel(IDuiMultiPlotSource? source, int index) =>
+        source != null && source.TryGetSeries(index, out var series) ? series.Label : string.Empty;
+
+    private uint PlotSeriesColor(IDuiMultiPlotSource? source, int index)
+    {
+        if (source != null && source.TryGetSeries(index, out var series) && TryColor(series.Color, out var color))
+            return color;
+        switch (index % 5)
+        {
+            case 1: return DuiTheme.Color(111, 168, 255, 255);
+            case 2: return DuiTheme.Color(255, 190, 80, 255);
+            case 3: return DuiTheme.Color(211, 126, 255, 255);
+            case 4: return DuiTheme.Color(255, 111, 145, 255);
+            default: return Theme.Accent;
+        }
+    }
+
+    private void DrawPlotLegend(IDuiMultiPlotSource source, DuiRect rect, int seriesCount, float y)
+    {
+        var x = rect.X + 10;
+        for (var index = 0; index < seriesCount; index++)
+        {
+            if (!source.TryGetSeries(index, out var series)) continue;
+            _native.DrawFilledRect(x, y + 5, x + 12, y + 8, PlotSeriesColor(source, index), 2);
+            var label = Utf8(series.Label);
+            _native.DrawText(x + 18, y, Theme.MutedText, label);
+            _native.GetTextSize(label, out var width, out _);
+            x += width + 38;
+            if (x > rect.Right - 80) break;
         }
     }
 
@@ -784,14 +851,35 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         }
 
         cache.Trim(source.Count);
+        var filter = DuiValue.ToText(node.GetProperty("filter"));
+        var levelMask = LogLevelMask(node.GetProperty("levels"));
+        cache.UpdateFilter(filter, levelMask);
+        var showCopy = DuiValue.ToBoolean(node.GetProperty("showCopy"));
+        var toolbarHeight = showCopy ? 34f : 0f;
+        if (showCopy)
+        {
+            var canCopy = cache.SelectedMessage != null && _native.ClipboardAvailable;
+            _native.BeginDisabled(!canCopy);
+            _native.SetCursor(rect.Right - 112, rect.Y + 2);
+            var copyClicked = _native.InvisibleButton(NodeId(node.Id), 108, 28);
+            var copyHovered = _native.ItemHovered;
+            _native.EndDisabled();
+            _native.DrawFilledRect(rect.Right - 112, rect.Y + 2, rect.Right - 4, rect.Y + 30, copyHovered ? Theme.AccentMuted : Theme.PanelRaised, Theme.Radius);
+            _native.DrawText(rect.Right - 98, rect.Y + 9, canCopy ? Theme.Text : Theme.MutedText, Utf8("复制所选日志"));
+            if (copyClicked && canCopy) _native.SetClipboardText(Utf8(cache.SelectedMessage!));
+            var summary = filter.Length == 0
+                ? "共 " + cache.VisibleIndices.Count + " 条"
+                : "找到 " + cache.VisibleIndices.Count + " 条";
+            _native.DrawText(rect.X + 6, rect.Y + 9, Theme.MutedText, Utf8(summary));
+        }
         var rowHeight = Math.Max(16, Number(node.GetProperty("rowHeight"), 24));
-        var contentHeight = source.Count * rowHeight;
+        var contentHeight = cache.VisibleIndices.Count * rowHeight;
         var visible = _native.BeginVirtualList(
             NodeId(node.Id),
             rect.X,
-            rect.Y,
+            rect.Y + toolbarHeight,
             rect.Width,
-            rect.Height,
+            Math.Max(1, rect.Height - toolbarHeight),
             contentHeight,
             out var contentX,
             out var contentY,
@@ -799,7 +887,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         var follow = DuiValue.ToBoolean(node.GetProperty("follow"));
         if (follow && cache.Version != source.Version)
         {
-            var target = Math.Max(0, contentHeight - rect.Height);
+            var target = Math.Max(0, contentHeight - (rect.Height - toolbarHeight));
             _native.ScrollVirtualListToBottom();
             contentY -= target - scrollY;
             scrollY = target;
@@ -809,20 +897,42 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         if (visible)
         {
             var first = Math.Max(0, (int)Math.Floor(scrollY / rowHeight) - 1);
-            var last = Math.Min(source.Count, (int)Math.Ceiling((scrollY + rect.Height) / rowHeight) + 1);
-            for (var index = first; index < last; index++)
+            var last = Math.Min(cache.VisibleIndices.Count, (int)Math.Ceiling((scrollY + rect.Height - toolbarHeight) / rowHeight) + 1);
+            for (var visibleIndex = first; visibleIndex < last; visibleIndex++)
             {
+                var index = cache.VisibleIndices[visibleIndex];
                 if (!source.TryGetEntry(index, out var entry)) continue;
-                var y = contentY + index * rowHeight;
-                if ((index & 1) != 0)
+                var y = contentY + visibleIndex * rowHeight;
+                if (entry.Id == cache.SelectedId || (visibleIndex & 1) != 0)
                 {
-                    _native.DrawFilledRect(contentX, y, contentX + rect.Width, y + rowHeight, Theme.PanelRaised, 0);
+                    _native.DrawFilledRect(contentX, y, contentX + rect.Width, y + rowHeight,
+                        entry.Id == cache.SelectedId ? Theme.AccentMuted : Theme.PanelRaised, 0);
                 }
+                _native.PushId(visibleIndex);
+                _native.SetCursor(contentX, y);
+                var selected = _native.InvisibleButton(NodeId(node.Id), rect.Width, rowHeight);
+                _native.PopId();
+                if (selected) cache.Select(entry);
                 _native.DrawFilledRect(contentX + 4, y + 5, contentX + 7, y + rowHeight - 5, LogColor(entry.Level), 2);
                 _native.DrawText(contentX + 13, y + 4, Theme.Text, cache.Text(entry));
             }
         }
         _native.EndVirtualList();
+    }
+
+    private static int LogLevelMask(object? source)
+    {
+        if (!(source is JsonElement array) || array.ValueKind != JsonValueKind.Array) return 15;
+        var mask = 0;
+        foreach (var item in array.EnumerateArray())
+        {
+            var value = item.GetString();
+            if (string.Equals(value, "trace", StringComparison.OrdinalIgnoreCase)) mask |= 1;
+            else if (string.Equals(value, "information", StringComparison.OrdinalIgnoreCase)) mask |= 2;
+            else if (string.Equals(value, "warning", StringComparison.OrdinalIgnoreCase)) mask |= 4;
+            else if (string.Equals(value, "error", StringComparison.OrdinalIgnoreCase)) mask |= 8;
+        }
+        return mask;
     }
 
     private uint LogColor(DuiLogLevel level)
@@ -857,9 +967,10 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         var rowHeight = Math.Max(18, Number(node.GetProperty("rowHeight"), 26));
         var explicitWidth = 0f;
         var flexible = 0;
-        foreach (var column in columns.Items)
+        for (var columnIndex = 0; columnIndex < columns.Items.Count; columnIndex++)
         {
-            if (column.Width > 0) explicitWidth += column.Width;
+            var configuredWidth = cache.ColumnWidth(columnIndex, columns.Items[columnIndex].Width);
+            if (configuredWidth > 0) explicitWidth += configuredWidth;
             else flexible++;
         }
         var flexibleWidth = flexible == 0 ? 0 : Math.Max(40, (rect.Width - explicitWidth) / flexible);
@@ -869,7 +980,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         for (var columnIndex = 0; columnIndex < columns.Items.Count; columnIndex++)
         {
             var column = columns.Items[columnIndex];
-            var width = column.Width > 0 ? column.Width : flexibleWidth;
+            var storedWidth = cache.ColumnWidth(columnIndex, column.Width);
+            var width = storedWidth > 0 ? storedWidth : flexibleWidth;
             _native.DrawFilledRect(x, rect.Y, x + width, rect.Y + headerHeight, Theme.AccentMuted, 0);
             var hovered = false;
             var clicked = false;
@@ -877,7 +989,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             {
                 _native.PushId(-1000 - columnIndex);
                 _native.SetCursor(x, rect.Y);
-                clicked = _native.InvisibleButton(NodeId(node.Id), width, headerHeight);
+                clicked = _native.InvisibleButton(NodeId(node.Id), Math.Max(1, width - (column.Resizable ? 8 : 0)), headerHeight);
                 hovered = _native.ItemHovered;
                 _native.PopId();
                 if (hovered) _native.DrawFilledRect(x, rect.Y, x + width, rect.Y + headerHeight, Theme.BorderHover, 0);
@@ -890,6 +1002,25 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             {
                 var nextDirection = activeSort && sortDirection != "descending" ? "descending" : "ascending";
                 _instance.Invoke(node, "onSort", column.Key, nextDirection);
+            }
+            if (column.Resizable)
+            {
+                _native.PushId(-2000 - columnIndex);
+                _native.SetCursor(x + width - 4, rect.Y);
+                _native.InvisibleButton(NodeId(node.Id), 8, headerHeight);
+                var resizing = _native.ItemActive;
+                _native.PopId();
+                if (resizing)
+                {
+                    _native.GetMouseDelta(out var deltaX, out _);
+                    if (Math.Abs(deltaX) > float.Epsilon)
+                    {
+                        var nextWidth = Math.Max(48, width + deltaX);
+                        cache.SetColumnWidth(columnIndex, nextWidth);
+                        _instance.Invoke(node, "onColumnResize", column.Key, nextWidth);
+                    }
+                    _native.DrawLine(x + width, rect.Y, x + width, rect.Bottom, Theme.Accent, 2);
+                }
             }
             x += width;
         }
@@ -926,20 +1057,66 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
                         isSelected ? Theme.AccentMuted : Theme.PanelRaised,
                         0);
                 }
-                _native.PushId(row);
-                _native.SetCursor(contentX, y);
-                var clicked = _native.InvisibleButton(NodeId(node.Id), rect.Width, rowHeight);
-                _native.PopId();
+                var clicked = false;
+                var rowHovered = false;
+                var editingRow = cache.Edit != null && ValuesEqual(cache.Edit.RowKey, rowKey);
+                if (!editingRow)
+                {
+                    _native.PushId(row);
+                    _native.SetCursor(contentX, y);
+                    clicked = _native.InvisibleButton(NodeId(node.Id), rect.Width, rowHeight);
+                    rowHovered = _native.ItemHovered;
+                    _native.PopId();
+                }
                 if (clicked && rowKey != null) _instance.Invoke(node, "onSelectionChange", rowKey);
+                if (rowHovered && rowKey != null && _native.IsMouseDoubleClicked(0))
+                {
+                    _native.GetMousePosition(out var clickedX, out _);
+                    var hitX = contentX;
+                    for (var hitColumn = 0; hitColumn < columns.Items.Count; hitColumn++)
+                    {
+                        var candidate = columns.Items[hitColumn];
+                        var candidateStoredWidth = cache.ColumnWidth(hitColumn, candidate.Width);
+                        var candidateWidth = candidateStoredWidth > 0 ? candidateStoredWidth : flexibleWidth;
+                        if (clickedX >= hitX && clickedX < hitX + candidateWidth && candidate.Editable.Length != 0)
+                        {
+                            source.TryGetItemValue(row, candidate.Key, out var currentValue);
+                            cache.BeginEdit(rowKey, candidate.Key, candidate.Editable, currentValue);
+                            break;
+                        }
+                        hitX += candidateWidth;
+                    }
+                }
 
                 x = contentX;
                 for (var columnIndex = 0; columnIndex < columns.Items.Count; columnIndex++)
                 {
                     var column = columns.Items[columnIndex];
-                    var width = column.Width > 0 ? column.Width : flexibleWidth;
+                    var storedWidth = cache.ColumnWidth(columnIndex, column.Width);
+                    var width = storedWidth > 0 ? storedWidth : flexibleWidth;
                     if (source.TryGetItemValue(row, column.Key, out var value))
                     {
-                        _native.DrawText(x + 8, y + 5, Theme.Text, cache.Text(row, columnIndex, value));
+                        var edit = cache.Edit;
+                        if (edit != null && ValuesEqual(edit.RowKey, rowKey) && string.Equals(edit.Column, column.Key, StringComparison.Ordinal))
+                        {
+                            var committed = _native.InputTextCommit(
+                                NodeId(node.Id), x + 3, y + 2, Math.Max(30, width - 6), edit.Buffer,
+                                edit.RequestFocus, out _, out var deactivated);
+                            edit.RequestFocus = false;
+                            if (committed)
+                            {
+                                object editedValue = edit.Buffer.ReadChanged();
+                                if (edit.Kind == "number" && double.TryParse((string)editedValue, NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
+                                    editedValue = number;
+                                _instance.Invoke(node, "onCellChange", edit.RowKey, edit.Column, editedValue);
+                                cache.EndEdit();
+                            }
+                            else if (deactivated) cache.EndEdit();
+                        }
+                        else
+                        {
+                            _native.DrawText(x + 8, y + 5, Theme.Text, cache.Text(row, columnIndex, value));
+                        }
                     }
                     x += width;
                 }
@@ -1499,7 +1676,9 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
                     key.GetString() ?? string.Empty,
                     label.GetString() ?? string.Empty,
                     width,
-                    JsonBoolean(element, "sortable")));
+                    JsonBoolean(element, "sortable"),
+                    JsonBoolean(element, "resizable"),
+                    JsonString(element, "editable")));
             }
         }
         _tableColumns[node.Id] = cached;
@@ -1694,17 +1873,21 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
 
     private readonly struct TableColumn
     {
-        public TableColumn(string key, string label, float width, bool sortable)
+        public TableColumn(string key, string label, float width, bool sortable, bool resizable, string editable)
         {
             Key = key;
             Label = label;
             Width = width;
             Sortable = sortable;
+            Resizable = resizable;
+            Editable = editable;
         }
         public string Key { get; }
         public string Label { get; }
         public float Width { get; }
         public bool Sortable { get; }
+        public bool Resizable { get; }
+        public string Editable { get; }
     }
 
     private readonly struct SelectOption
@@ -1748,6 +1931,48 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         public LogRenderCache(IDuiLogSource source) => Source = source;
         public IDuiLogSource Source { get; }
         public int Version { get; set; } = -1;
+        public List<int> VisibleIndices { get; } = new List<int>();
+        public long SelectedId { get; private set; } = long.MinValue;
+        public string? SelectedMessage { get; private set; }
+        private int FilterVersion { get; set; } = -1;
+        private string FilterText { get; set; } = string.Empty;
+        private int FilterLevelMask { get; set; } = -1;
+
+        public void UpdateFilter(string filter, int levelMask)
+        {
+            if (FilterVersion == Source.Version &&
+                FilterLevelMask == levelMask &&
+                string.Equals(FilterText, filter, StringComparison.Ordinal)) return;
+            VisibleIndices.Clear();
+            for (var index = 0; index < Source.Count; index++)
+            {
+                if (!Source.TryGetEntry(index, out var entry)) continue;
+                if ((levelMask & (1 << (int)entry.Level)) == 0) continue;
+                if (filter.Length != 0 && entry.Message.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                VisibleIndices.Add(index);
+            }
+            FilterVersion = Source.Version;
+            FilterText = filter;
+            FilterLevelMask = levelMask;
+            if (SelectedId != long.MinValue && !ContainsSelected())
+            {
+                SelectedId = long.MinValue;
+                SelectedMessage = null;
+            }
+        }
+
+        public void Select(DuiLogEntry entry)
+        {
+            SelectedId = entry.Id;
+            SelectedMessage = entry.Message;
+        }
+
+        private bool ContainsSelected()
+        {
+            foreach (var index in VisibleIndices)
+                if (Source.TryGetEntry(index, out var entry) && entry.Id == SelectedId) return true;
+            return false;
+        }
 
         public DuiUtf8String Text(DuiLogEntry entry)
         {
@@ -1771,6 +1996,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         {
             foreach (var value in _text.Values) value.Dispose();
             _text.Clear();
+            VisibleIndices.Clear();
+            FilterVersion = -1;
         }
     }
 
@@ -1778,10 +2005,29 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
     {
         private readonly Dictionary<long, DuiUtf8String> _text =
             new Dictionary<long, DuiUtf8String>();
+        private readonly Dictionary<int, float> _columnWidths = new Dictionary<int, float>();
 
         public TableRenderCache(IDuiListSource source) => Source = source;
         public IDuiListSource Source { get; }
         public int Version { get; private set; } = -1;
+        public TableEditState? Edit { get; private set; }
+
+        public float ColumnWidth(int index, float configured) =>
+            _columnWidths.TryGetValue(index, out var width) ? width : configured;
+
+        public void SetColumnWidth(int index, float width) => _columnWidths[index] = width;
+
+        public void BeginEdit(object rowKey, string column, string kind, object? value)
+        {
+            EndEdit();
+            Edit = new TableEditState(rowKey, column, kind, DuiValue.ToText(value));
+        }
+
+        public void EndEdit()
+        {
+            Edit?.Dispose();
+            Edit = null;
+        }
 
         public void SetVersion(int version)
         {
@@ -1801,12 +2047,34 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             return text;
         }
 
-        public void Dispose() => Clear();
+        public void Dispose()
+        {
+            EndEdit();
+            Clear();
+        }
         private void Clear()
         {
             foreach (var value in _text.Values) value.Dispose();
             _text.Clear();
         }
+    }
+
+    private sealed class TableEditState : IDisposable
+    {
+        public TableEditState(object rowKey, string column, string kind, string value)
+        {
+            RowKey = rowKey;
+            Column = column;
+            Kind = kind;
+            Buffer = new DuiUtf8InputBuffer();
+            Buffer.Set(value);
+        }
+        public object RowKey { get; }
+        public string Column { get; }
+        public string Kind { get; }
+        public DuiUtf8InputBuffer Buffer { get; }
+        public bool RequestFocus { get; set; } = true;
+        public void Dispose() => Buffer.Dispose();
     }
 
     private sealed class TreeRenderCache : IDisposable

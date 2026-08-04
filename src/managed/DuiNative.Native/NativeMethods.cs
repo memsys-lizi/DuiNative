@@ -44,6 +44,9 @@ internal static class NativeMethods
     internal static extern void dui_input_text_utf8(IntPtr text);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_input_reset();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void dui_key_capture_begin(IntPtr context);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
@@ -116,6 +119,16 @@ internal static class NativeMethods
         UIntPtr capacity);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_input_text_commit(
+        IntPtr stableId,
+        float x,
+        float y,
+        float width,
+        IntPtr buffer,
+        UIntPtr capacity,
+        byte requestFocus);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void dui_begin_disabled(byte disabled);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
@@ -134,7 +147,19 @@ internal static class NativeMethods
     internal static extern byte dui_mouse_clicked(int button);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_mouse_double_clicked(int button);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void dui_mouse_position(out float x, out float y);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_mouse_delta(out float x, out float y);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_clipboard_available();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_clipboard_set_text(IntPtr text);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void dui_text_size(IntPtr text, out float width, out float height);

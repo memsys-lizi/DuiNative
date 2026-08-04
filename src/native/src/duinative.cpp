@@ -4,6 +4,7 @@
 #include "yoga/Yoga.h"
 
 #include <cmath>
+#include <cstring>
 #include <new>
 #include <string>
 
@@ -132,6 +133,12 @@ void dui_input_text_utf8(const char* text) {
     if (text != nullptr) {
         ImGui::GetIO().AddInputCharactersUTF8(text);
     }
+}
+
+void dui_input_reset() {
+    auto& io = ImGui::GetIO();
+    io.ClearInputKeys();
+    io.ClearInputMouse();
 }
 
 void dui_key_capture_begin(DuiNativeContext* context) {
@@ -311,6 +318,29 @@ uint8_t dui_input_text(
         ImGuiInputTextFlags_None) ? 1 : 0;
 }
 
+uint8_t dui_input_text_commit(
+    const char* stable_id,
+    float x,
+    float y,
+    float width,
+    char* buffer,
+    size_t capacity,
+    uint8_t request_focus) {
+    if (buffer == nullptr || capacity == 0) return 4;
+    ImGui::SetCursorScreenPos(ImVec2(x, y));
+    ImGui::SetNextItemWidth(width);
+    if (request_focus != 0) ImGui::SetKeyboardFocusHere();
+    const auto submitted = ImGui::InputText(
+        stable_id == nullptr ? "##DuiNative.CommitInput" : stable_id,
+        buffer,
+        capacity,
+        ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+    const auto active = ImGui::IsItemActive();
+    const auto deactivated = ImGui::IsItemDeactivated();
+    const auto edited = ImGui::IsItemDeactivatedAfterEdit();
+    return static_cast<uint8_t>((submitted || edited ? 1 : 0) | (active ? 2 : 0) | (deactivated ? 4 : 0));
+}
+
 void dui_begin_disabled(uint8_t disabled) {
     ImGui::BeginDisabled(disabled != 0);
 }
@@ -336,10 +366,54 @@ uint8_t dui_mouse_clicked(int32_t button) {
     return ImGui::IsMouseClicked(button, false) ? 1 : 0;
 }
 
+uint8_t dui_mouse_double_clicked(int32_t button) {
+    if (button < 0 || button >= ImGuiMouseButton_COUNT) return 0;
+    return ImGui::IsMouseDoubleClicked(button) ? 1 : 0;
+}
+
 void dui_mouse_position(float* x, float* y) {
     const auto position = ImGui::GetMousePos();
     if (x != nullptr) *x = position.x;
     if (y != nullptr) *y = position.y;
+}
+
+void dui_mouse_delta(float* x, float* y) {
+    const auto delta = ImGui::GetIO().MouseDelta;
+    if (x != nullptr) *x = delta.x;
+    if (y != nullptr) *y = delta.y;
+}
+
+uint8_t dui_clipboard_available() {
+#if defined(_WIN32)
+    return 1;
+#else
+    return 0;
+#endif
+}
+
+uint8_t dui_clipboard_set_text(const char* text) {
+#if defined(_WIN32)
+    const auto wide = utf8_to_wide(text == nullptr ? "" : text);
+    if (!OpenClipboard(nullptr)) return 0;
+    if (!EmptyClipboard()) { CloseClipboard(); return 0; }
+    const auto bytes = (wide.size() + 1) * sizeof(wchar_t);
+    auto memory = GlobalAlloc(GMEM_MOVEABLE, bytes);
+    if (memory == nullptr) { CloseClipboard(); return 0; }
+    auto* destination = static_cast<wchar_t*>(GlobalLock(memory));
+    if (destination == nullptr) { GlobalFree(memory); CloseClipboard(); return 0; }
+    std::memcpy(destination, wide.c_str(), bytes);
+    GlobalUnlock(memory);
+    if (SetClipboardData(CF_UNICODETEXT, memory) == nullptr) {
+        GlobalFree(memory);
+        CloseClipboard();
+        return 0;
+    }
+    CloseClipboard();
+    return 1;
+#else
+    (void)text;
+    return 0;
+#endif
 }
 
 void dui_text_size(const char* text, float* width, float* height) {

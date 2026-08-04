@@ -68,6 +68,11 @@ internal sealed class UnityDrawDataRenderer : IDisposable
         }
     }
 
+    public void Clear()
+    {
+        _commands.Clear();
+    }
+
     public void Dispose()
     {
         Camera.onPreCull -= OnCameraPreCull;

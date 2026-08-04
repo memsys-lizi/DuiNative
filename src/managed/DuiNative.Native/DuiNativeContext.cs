@@ -31,6 +31,7 @@ public sealed class DuiNativeContext : IDisposable
     public bool KeyCaptureActive => NativeMethods.dui_key_capture_active(_handle) != 0;
     public bool FileDialogAvailable => NativeMethods.dui_file_dialog_available() != 0;
     public int DrawListCount => NativeMethods.dui_draw_list_count();
+    public void ResetInput() => NativeMethods.dui_input_reset();
 
     public bool BeginSurface(DuiUtf8String stableId, float x, float y, float width, float height)
     {
@@ -79,6 +80,23 @@ public sealed class DuiNativeContext : IDisposable
             width,
             buffer.Pointer,
             new UIntPtr((uint)buffer.Capacity)) != 0;
+    public bool InputTextCommit(
+        DuiUtf8String stableId,
+        float x,
+        float y,
+        float width,
+        DuiUtf8InputBuffer buffer,
+        bool requestFocus,
+        out bool active,
+        out bool deactivated)
+    {
+        var result = NativeMethods.dui_input_text_commit(
+            stableId.Pointer, x, y, width, buffer.Pointer,
+            new UIntPtr((uint)buffer.Capacity), requestFocus ? (byte)1 : (byte)0);
+        active = (result & 2) != 0;
+        deactivated = (result & 4) != 0;
+        return (result & 1) != 0;
+    }
     public void BeginDisabled(bool disabled) => NativeMethods.dui_begin_disabled(disabled ? (byte)1 : (byte)0);
     public void EndDisabled() => NativeMethods.dui_end_disabled();
     public bool ItemHovered => NativeMethods.dui_item_hovered() != 0;
@@ -86,7 +104,11 @@ public sealed class DuiNativeContext : IDisposable
     public bool IsMouseHovering(float x1, float y1, float x2, float y2) =>
         NativeMethods.dui_mouse_hovering_rect(x1, y1, x2, y2) != 0;
     public bool IsMouseClicked(int button) => NativeMethods.dui_mouse_clicked(button) != 0;
+    public bool IsMouseDoubleClicked(int button) => NativeMethods.dui_mouse_double_clicked(button) != 0;
     public void GetMousePosition(out float x, out float y) => NativeMethods.dui_mouse_position(out x, out y);
+    public void GetMouseDelta(out float x, out float y) => NativeMethods.dui_mouse_delta(out x, out y);
+    public bool ClipboardAvailable => NativeMethods.dui_clipboard_available() != 0;
+    public bool SetClipboardText(DuiUtf8String text) => NativeMethods.dui_clipboard_set_text(text.Pointer) != 0;
     public void GetTextSize(DuiUtf8String text, out float width, out float height) =>
         NativeMethods.dui_text_size(text.Pointer, out width, out height);
     public void DrawFilledRect(float x1, float y1, float x2, float y2, uint color, float rounding) =>

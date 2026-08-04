@@ -39,6 +39,10 @@ public sealed class NativeSmokeTests
         Assert.Equal(123, mouseX, 2);
         Assert.Equal(45, mouseY, 2);
         Assert.False(context.IsMouseClicked(0));
+        Assert.False(context.IsMouseDoubleClicked(0));
+        context.GetMouseDelta(out _, out _);
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) Assert.True(context.ClipboardAvailable);
+        context.ResetInput();
         using var surfaceId = new DuiUtf8String("DuiNative.Native.Tests");
         using var text = new DuiUtf8String("native smoke test");
         context.BeginSurface(surfaceId, 0, 0, 800, 600);

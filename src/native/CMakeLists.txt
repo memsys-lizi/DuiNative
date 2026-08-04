@@ -44,7 +44,7 @@ target_include_directories(duinative_native_v1
 )
 target_link_libraries(duinative_native_v1 PRIVATE yogacore)
 if(WIN32)
-  target_link_libraries(duinative_native_v1 PRIVATE ole32 shell32 uuid)
+  target_link_libraries(duinative_native_v1 PRIVATE ole32 shell32 user32 uuid)
 endif()
 
 if(MSVC)

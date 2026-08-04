@@ -14,6 +14,30 @@ public interface IDuiPlotSource
     bool TryGetPoint(int index, out float x, out float y);
 }
 
+public readonly struct DuiPlotSeries
+{
+    public DuiPlotSeries(string id, string label, string color = "")
+    {
+        Id = id ?? string.Empty;
+        Label = label ?? string.Empty;
+        Color = color ?? string.Empty;
+    }
+
+    public string Id { get; }
+    public string Label { get; }
+    public string Color { get; }
+}
+
+/// <summary>Multiple bounded point sequences rendered on the same axes.</summary>
+public interface IDuiMultiPlotSource
+{
+    int SeriesCount { get; }
+    int Version { get; }
+    bool TryGetSeries(int seriesIndex, out DuiPlotSeries series);
+    int GetPointCount(int seriesIndex);
+    bool TryGetPoint(int seriesIndex, int pointIndex, out float x, out float y);
+}
+
 public enum DuiLogLevel
 {
     Trace,
@@ -108,6 +132,86 @@ public sealed class DuiPlotBuffer : IDuiPlotSource
         _start = 0;
         _count = 0;
         Version++;
+    }
+}
+
+/// <summary>
+/// Fixed-capacity multi-series plot. Add from the same thread that renders UI.
+/// Each series owns a bounded circular buffer, so memory use cannot grow over time.
+/// </summary>
+public sealed class DuiMultiPlotBuffer : IDuiMultiPlotSource
+{
+    private readonly int _capacityPerSeries;
+    private readonly List<DuiPlotSeries> _series = new List<DuiPlotSeries>();
+    private readonly List<DuiPlotBuffer> _buffers = new List<DuiPlotBuffer>();
+
+    public DuiMultiPlotBuffer(int capacityPerSeries)
+    {
+        if (capacityPerSeries <= 0) throw new ArgumentOutOfRangeException(nameof(capacityPerSeries));
+        _capacityPerSeries = capacityPerSeries;
+    }
+
+    public int SeriesCount => _series.Count;
+    public int Version { get; private set; }
+
+    public int AddSeries(string id, string label, string color = "")
+    {
+        if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A series id is required.", nameof(id));
+        for (var index = 0; index < _series.Count; index++)
+            if (string.Equals(_series[index].Id, id, StringComparison.Ordinal))
+                throw new ArgumentException("A plot series with the same id already exists.", nameof(id));
+        _series.Add(new DuiPlotSeries(id, label, color));
+        _buffers.Add(new DuiPlotBuffer(_capacityPerSeries));
+        Version++;
+        return _series.Count - 1;
+    }
+
+    public void Add(int seriesIndex, float value)
+    {
+        Buffer(seriesIndex).Add(value);
+        Version++;
+    }
+
+    public void Add(int seriesIndex, float x, float y)
+    {
+        Buffer(seriesIndex).Add(x, y);
+        Version++;
+    }
+
+    public void Clear(int seriesIndex)
+    {
+        Buffer(seriesIndex).Clear();
+        Version++;
+    }
+
+    public bool TryGetSeries(int seriesIndex, out DuiPlotSeries series)
+    {
+        if ((uint)seriesIndex >= (uint)_series.Count)
+        {
+            series = default;
+            return false;
+        }
+        series = _series[seriesIndex];
+        return true;
+    }
+
+    public int GetPointCount(int seriesIndex) =>
+        (uint)seriesIndex < (uint)_buffers.Count ? _buffers[seriesIndex].Count : 0;
+
+    public bool TryGetPoint(int seriesIndex, int pointIndex, out float x, out float y)
+    {
+        if ((uint)seriesIndex >= (uint)_buffers.Count)
+        {
+            x = y = 0;
+            return false;
+        }
+        return _buffers[seriesIndex].TryGetPoint(pointIndex, out x, out y);
+    }
+
+    private DuiPlotBuffer Buffer(int seriesIndex)
+    {
+        if ((uint)seriesIndex >= (uint)_buffers.Count) throw new ArgumentOutOfRangeException(nameof(seriesIndex));
+        return _buffers[seriesIndex];
     }
 }
 

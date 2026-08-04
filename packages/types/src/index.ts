@@ -37,6 +37,7 @@ export interface DuiComponentContext<TProps> {
 
 export type DuiElement = Readonly<{ readonly __duiElement: unique symbol }>;
 export type DuiPlotSource = Readonly<{ readonly __duiPlotSource: unique symbol }>;
+export type DuiMultiPlotSource = Readonly<{ readonly __duiMultiPlotSource: unique symbol }>;
 export type DuiLogSource = Readonly<{ readonly __duiLogSource: unique symbol }>;
 export type DuiTreeSource = Readonly<{ readonly __duiTreeSource: unique symbol }>;
 export type DuiKeySource = Readonly<{ readonly __duiKeySource: unique symbol }>;
@@ -213,7 +214,7 @@ interface EmptyStateProps extends CommonProps {
 }
 
 interface PlotProps extends CommonProps {
-  source: DuiPlotSource;
+  source: DuiPlotSource | DuiMultiPlotSource;
   label?: string;
 }
 
@@ -221,6 +222,9 @@ interface LogViewerProps extends CommonProps {
   source: DuiLogSource;
   rowHeight?: number;
   follow?: boolean;
+  filter?: string;
+  levels?: readonly ("trace" | "information" | "warning" | "error")[];
+  showCopy?: boolean;
 }
 
 type TableProps<T> = Omit<CommonProps, "children"> & {
@@ -231,6 +235,8 @@ type TableProps<T> = Omit<CommonProps, "children"> & {
     label: string;
     width?: number;
     sortable?: boolean;
+    resizable?: boolean;
+    editable?: "text" | "number";
   }>[];
   rowHeight?: number;
   selectedKey?: string | number;
@@ -238,6 +244,8 @@ type TableProps<T> = Omit<CommonProps, "children"> & {
   sortKey?: keyof T & string;
   sortDirection?: "ascending" | "descending";
   onSort?: DuiCommand<readonly [key: keyof T & string, direction: "ascending" | "descending"]>;
+  onCellChange?: DuiCommand<readonly [rowKey: string | number, column: keyof T & string, value: string | number]>;
+  onColumnResize?: DuiCommand<readonly [column: keyof T & string, width: number]>;
 };
 
 interface TreeProps extends CommonProps {

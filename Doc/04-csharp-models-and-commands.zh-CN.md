@@ -119,11 +119,35 @@ public void ReportError(string message)
 }
 ```
 
+同一张图需要比较多条曲线时，使用固定容量的多曲线缓冲区：
+
+```csharp
+[DuiValue]
+public DuiMultiPlotBuffer Performance { get; } = new(240);
+
+private readonly int _actual;
+private readonly int _budget;
+
+public MyModel()
+{
+    _actual = Performance.AddSeries("actual", "实际帧耗时", "#63E6C2");
+    _budget = Performance.AddSeries("budget", "60 FPS 预算", "#FFBE50");
+}
+
+public void RecordFrame(float frameNumber, float milliseconds)
+{
+    Performance.Add(_actual, frameNumber, milliseconds);
+    Performance.Add(_budget, frameNumber, 16.667f);
+}
+```
+
+`AddSeries` 返回一个整数编号，后续写点时直接使用编号，不需要在每一帧按名称查找。每条曲线最多保留构造函数指定的 240 个点，旧点会自动被覆盖。
+
 容量满后，最旧的数据会被覆盖，数组不会无限增长。绘制曲线时只读取数字；绘制日志时只读取滚动区域里看得到的行。稳定显示时不会把整份日志反复转成新字符串。
 
 这两个缓冲区应当在 Unity 更新和 UI 绘制所在的同一个线程里修改。它们没有在每次写入时加锁，因为锁会影响高频采样；如果数据来自后台线程，请先由 Mod 自己把数据安全地转交到 Unity 主线程。
 
-开发者也可以自己实现 `IDuiPlotSource` 或 `IDuiLogSource`，例如直接读取游戏已有的环形缓冲区，而不必再复制一份数据。每次内容变化时增加 `Version`，绘制器就能判断日志是否需要跟随到底部。
+开发者也可以自己实现 `IDuiPlotSource`、`IDuiMultiPlotSource` 或 `IDuiLogSource`，例如直接读取游戏已有的环形缓冲区，而不必再复制一份数据。每次内容变化时增加 `Version`，绘制器就能判断内容是否需要更新。
 
 ## 树和按键状态
 

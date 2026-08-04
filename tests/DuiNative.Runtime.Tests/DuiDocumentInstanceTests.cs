@@ -74,6 +74,21 @@ public sealed class DuiDocumentInstanceTests
         Assert.Equal(20, oldestPoint);
         Assert.Equal(40, newestPoint);
 
+        var multiPlot = new DuiMultiPlotBuffer(2);
+        var frameSeries = multiPlot.AddSeries("frame", "帧耗时", "#63E6C2");
+        var budgetSeries = multiPlot.AddSeries("budget", "预算", "#FFBE50");
+        multiPlot.Add(frameSeries, 1, 12);
+        multiPlot.Add(frameSeries, 2, 14);
+        multiPlot.Add(frameSeries, 3, 16);
+        multiPlot.Add(budgetSeries, 1, 16.667f);
+        Assert.Equal(2, multiPlot.SeriesCount);
+        Assert.Equal(2, multiPlot.GetPointCount(frameSeries));
+        Assert.True(multiPlot.TryGetSeries(budgetSeries, out var budget));
+        Assert.Equal("预算", budget.Label);
+        Assert.True(multiPlot.TryGetPoint(frameSeries, 0, out var oldestX, out var oldestY));
+        Assert.Equal(2, oldestX);
+        Assert.Equal(14, oldestY);
+
         var log = new DuiLogBuffer(2);
         log.Add("第一条");
         log.Add("第二条", DuiLogLevel.Warning);

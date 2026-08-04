@@ -75,7 +75,19 @@ public sealed class DuiUnityHostBehaviour : MonoBehaviour
 
     public void Toggle()
     {
-        IsOpen = !IsOpen && _document != null;
+        SetOpen(!IsOpen);
+    }
+
+    public void SetOpen(bool open)
+    {
+        var next = open && _document != null;
+        if (IsOpen == next) return;
+        IsOpen = next;
+        if (!IsOpen)
+        {
+            _drawRenderer?.Clear();
+            _native?.ResetInput();
+        }
     }
 
     private void Initialize()
@@ -182,6 +194,8 @@ public sealed class DuiUnityHostBehaviour : MonoBehaviour
     private void CloseDocument()
     {
         IsOpen = false;
+        _drawRenderer?.Clear();
+        _native?.ResetInput();
         _componentRenderer?.Dispose();
         _layout?.Dispose();
         _document?.Dispose();
