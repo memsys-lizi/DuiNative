@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using DuiNative.Contracts;
 
 namespace DuiNative.ADOFAI.Showcase;
@@ -45,6 +46,24 @@ public sealed class ShowcaseModel
         MenuHotkey = new DuiSignal<string>("F8");
         ImportedFile = new DuiSignal<string>(string.Empty);
         Status = new DuiSignal<string>("DuiNative 已连接到 ADOFAI");
+        SimulateWork = new DuiAsyncCommand(async context =>
+        {
+            Status.Value = "正在执行可取消任务";
+            try
+            {
+                for (var step = 1; step <= 10; step++)
+                {
+                    await Task.Delay(120, context.CancellationToken);
+                    context.ReportProgress(step / 10d);
+                }
+                Status.Value = "可取消任务已经完成";
+            }
+            finally
+            {
+                if (context.CancellationToken.IsCancellationRequested)
+                    Status.Value = "可取消任务已经取消";
+            }
+        });
         Metrics = new DuiList<ShowcaseMetric>();
         Metrics.Add(new ShowcaseMetric(1, "运行时", "C# / Yoga / Dear ImGui"));
         Metrics.Add(new ShowcaseMetric(2, "脚本引擎", "玩家端无 JavaScript"));
@@ -80,6 +99,7 @@ public sealed class ShowcaseModel
     [DuiValue] public DuiSignal<string> Status { get; }
     [DuiValue] public DuiList<ShowcaseMetric> Metrics { get; }
     [DuiValue] public DuiList<ShowcaseLogEntry> LogEntries { get; }
+    [DuiCommand] public DuiAsyncCommand SimulateWork { get; }
 
     [DuiCommand]
     public void SetEnabled(bool value)

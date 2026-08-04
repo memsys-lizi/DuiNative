@@ -34,7 +34,7 @@ public sealed class DuiModelGenerator : IIncrementalGenerator
             .Where(HasDuiValue)
             .Select(CreateValue)
             .ToImmutableArray();
-        var commands = symbol.GetMembers()
+        var methodCommands = symbol.GetMembers()
             .OfType<IMethodSymbol>()
             .Where(HasDuiCommand)
             .Select(method => new CommandInfo(
@@ -43,8 +43,15 @@ public sealed class DuiModelGenerator : IIncrementalGenerator
                 method.Parameters.Select(parameter => new ParameterInfo(
                     parameter.Name,
                     parameter.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))).ToImmutableArray(),
-                method.ReturnsVoid))
+                method.ReturnsVoid,
+                null))
             .ToImmutableArray();
+        var propertyCommands = symbol.GetMembers()
+            .OfType<IPropertySymbol>()
+            .Where(HasDuiCommand)
+            .Select(CreateCommandProperty)
+            .ToImmutableArray();
+        var commands = methodCommands.AddRange(propertyCommands);
         var modelName = AttributeName(symbol, "DuiNative.Contracts.DuiModelAttribute") ?? symbol.Name;
         var identity = symbol.ToDisplayString() + "|" +
             string.Join("|", values.Select(value => value.PublicName + ":" + value.Type)) + "|" +
@@ -73,7 +80,7 @@ public sealed class DuiModelGenerator : IIncrementalGenerator
         }
 
         output.Append("public sealed class ").Append(model.AdapterName)
-            .AppendLine(" : global::DuiNative.Contracts.IDuiModelAdapter");
+            .AppendLine(" : global::DuiNative.Contracts.IDuiModelAdapter, global::DuiNative.Contracts.IDuiCommandStateAdapter");
         output.AppendLine("{");
         output.Append("    private readonly ").Append(model.ModelType).AppendLine(" _model;");
         foreach (var value in model.Values.Where(value => value.List != null))
@@ -97,6 +104,19 @@ public sealed class DuiModelGenerator : IIncrementalGenerator
         {
             output.Append("        _model.").Append(value.MemberName).Append(".ValueChanged += _ => DuiValueChanged?.Invoke(\"model.")
                 .Append(Camel(value.PublicName)).AppendLine("\");");
+        }
+        foreach (var command in model.Commands.Where(command => command.PropertyKind != null))
+        {
+            var path = "command." + Camel(command.PublicName);
+            output.Append("        _model.").Append(command.MemberName).AppendLine(".StateChanged += () =>");
+            output.AppendLine("        {");
+            output.Append("            DuiValueChanged?.Invoke(\"").Append(path).AppendLine("\");");
+            output.Append("            DuiValueChanged?.Invoke(\"").Append(path).AppendLine(".pending\");");
+            output.Append("            DuiValueChanged?.Invoke(\"").Append(path).AppendLine(".canExecute\");");
+            output.Append("            DuiValueChanged?.Invoke(\"").Append(path).AppendLine(".progress\");");
+            output.Append("            DuiValueChanged?.Invoke(\"").Append(path).AppendLine(".error\");");
+            output.Append("            DuiValueChanged?.Invoke(\"").Append(path).AppendLine(".error.message\");");
+            output.AppendLine("        };");
         }
 
         output.AppendLine("    }");
@@ -124,6 +144,25 @@ public sealed class DuiModelGenerator : IIncrementalGenerator
             output.AppendLine(";");
             output.AppendLine("                return true;");
         }
+        foreach (var command in model.Commands.Where(command => command.PropertyKind != null))
+        {
+            var path = "command." + Camel(command.PublicName);
+            output.Append("            case \"").Append(path).AppendLine(".pending\":");
+            output.Append("                value = _model.").Append(command.MemberName).AppendLine(".Pending;");
+            output.AppendLine("                return true;");
+            output.Append("            case \"").Append(path).AppendLine(".canExecute\":");
+            output.Append("                value = _model.").Append(command.MemberName).AppendLine(".CanExecute;");
+            output.AppendLine("                return true;");
+            output.Append("            case \"").Append(path).AppendLine(".progress\":");
+            output.Append("                value = _model.").Append(command.MemberName).AppendLine(".Progress;");
+            output.AppendLine("                return true;");
+            output.Append("            case \"").Append(path).AppendLine(".error\":");
+            output.Append("                value = _model.").Append(command.MemberName).AppendLine(".Error;");
+            output.AppendLine("                return true;");
+            output.Append("            case \"").Append(path).AppendLine(".error.message\":");
+            output.Append("                value = _model.").Append(command.MemberName).AppendLine(".Error?.Message;");
+            output.AppendLine("                return true;");
+        }
 
         output.AppendLine("            default:");
         output.AppendLine("                value = null;");
@@ -143,7 +182,10 @@ public sealed class DuiModelGenerator : IIncrementalGenerator
                 output.Append("_ = ");
             }
 
-            output.Append("_model.").Append(command.MemberName).Append("(");
+            output.Append("_model.").Append(command.MemberName);
+            if (command.PropertyKind == "async") output.Append(".ExecuteAsync(");
+            else if (command.PropertyKind != null) output.Append(".Execute(");
+            else output.Append("(");
             for (var index = 0; index < command.Parameters.Length; index++)
             {
                 if (index != 0)
@@ -161,6 +203,21 @@ public sealed class DuiModelGenerator : IIncrementalGenerator
         }
 
         output.AppendLine("            default:");
+        output.AppendLine("                return false;");
+        output.AppendLine("        }");
+        output.AppendLine("    }");
+        output.AppendLine("    public bool TryGetCommand(string path, out global::DuiNative.Contracts.IDuiCommand? command)");
+        output.AppendLine("    {");
+        output.AppendLine("        switch (path)");
+        output.AppendLine("        {");
+        foreach (var command in model.Commands.Where(command => command.PropertyKind != null))
+        {
+            output.Append("            case \"command.").Append(Camel(command.PublicName)).AppendLine("\":");
+            output.Append("                command = _model.").Append(command.MemberName).AppendLine(";");
+            output.AppendLine("                return true;");
+        }
+        output.AppendLine("            default:");
+        output.AppendLine("                command = null;");
         output.AppendLine("                return false;");
         output.AppendLine("        }");
         output.AppendLine("    }");
@@ -235,11 +292,30 @@ public sealed class DuiModelGenerator : IIncrementalGenerator
             list);
     }
 
+    private static CommandInfo CreateCommandProperty(IPropertySymbol property)
+    {
+        if (!(property.Type is INamedTypeSymbol named))
+            throw new InvalidOperationException("[DuiCommand] properties must use a DuiNative command type.");
+        var definition = named.ConstructedFrom.ToDisplayString();
+        if (definition == "DuiNative.Contracts.DuiCommand")
+            return new CommandInfo(property.Name, PublicName(property, "DuiNative.Contracts.DuiCommandAttribute"), ImmutableArray<ParameterInfo>.Empty, true, "sync");
+        if (definition == "DuiNative.Contracts.DuiCommand<T>")
+            return new CommandInfo(
+                property.Name,
+                PublicName(property, "DuiNative.Contracts.DuiCommandAttribute"),
+                ImmutableArray.Create(new ParameterInfo("value", named.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))),
+                true,
+                "sync");
+        if (definition == "DuiNative.Contracts.DuiAsyncCommand")
+            return new CommandInfo(property.Name, PublicName(property, "DuiNative.Contracts.DuiCommandAttribute"), ImmutableArray<ParameterInfo>.Empty, false, "async");
+        throw new InvalidOperationException("[DuiCommand] properties must be DuiCommand, DuiCommand<T>, or DuiAsyncCommand.");
+    }
+
     private static bool HasDuiValue(IPropertySymbol symbol) =>
         symbol.GetAttributes().Any(attribute =>
             attribute.AttributeClass?.ToDisplayString() == "DuiNative.Contracts.DuiValueAttribute");
 
-    private static bool HasDuiCommand(IMethodSymbol symbol) =>
+    private static bool HasDuiCommand(ISymbol symbol) =>
         symbol.GetAttributes().Any(attribute =>
             attribute.AttributeClass?.ToDisplayString() == "DuiNative.Contracts.DuiCommandAttribute");
 
@@ -363,18 +439,21 @@ public sealed class DuiModelGenerator : IIncrementalGenerator
             string memberName,
             string publicName,
             ImmutableArray<ParameterInfo> parameters,
-            bool returnsVoid)
+            bool returnsVoid,
+            string? propertyKind)
         {
             MemberName = memberName;
             PublicName = publicName;
             Parameters = parameters;
             ReturnsVoid = returnsVoid;
+            PropertyKind = propertyKind;
         }
 
         public string MemberName { get; }
         public string PublicName { get; }
         public ImmutableArray<ParameterInfo> Parameters { get; }
         public bool ReturnsVoid { get; }
+        public string? PropertyKind { get; }
     }
 
     private sealed class ParameterInfo

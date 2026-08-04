@@ -13,14 +13,16 @@ internal interface IDuiExpressionScope
 
 public sealed class DuiBoundCommand
 {
-    internal DuiBoundCommand(string path, object?[] arguments)
+    internal DuiBoundCommand(string path, object?[] arguments, IDuiCommand? command = null)
     {
         Path = path;
         Arguments = arguments;
+        Command = command;
     }
 
     public string Path { get; }
     public object?[] Arguments { get; }
+    public IDuiCommand? Command { get; }
 }
 
 public sealed class DuiExpressionVm
@@ -78,7 +80,7 @@ public sealed class DuiExpressionVm
                     break;
                 }
                 case "call":
-                    top = Call(instruction, _stack, top);
+                    top = Call(instruction, _stack, top, model);
                     break;
                 default:
                     throw new InvalidOperationException("Unknown DUI expression instruction " + instruction.Op + ".");
@@ -128,7 +130,9 @@ public sealed class DuiExpressionVm
 
         if (path!.StartsWith("command.", StringComparison.Ordinal))
         {
-            return new DuiBoundCommand(path, Array.Empty<object?>());
+            IDuiCommand? command = null;
+            (model as IDuiCommandStateAdapter)?.TryGetCommand(path, out command);
+            return new DuiBoundCommand(path, Array.Empty<object?>(), command);
         }
 
         return null;
@@ -189,7 +193,7 @@ public sealed class DuiExpressionVm
         return DuiValue.ToDouble(left).CompareTo(DuiValue.ToDouble(right));
     }
 
-    private static int Call(DuiInstructionData instruction, object?[] stack, int top)
+    private static int Call(DuiInstructionData instruction, object?[] stack, int top, IDuiModelAdapter model)
     {
         var count = instruction.ArgumentCount;
         if (count > top)
@@ -231,7 +235,9 @@ public sealed class DuiExpressionVm
                     var path = instruction.Name.Substring(0, instruction.Name.Length - ".with".Length);
                     var arguments = new object?[count];
                     Array.Copy(stack, start, arguments, 0, count);
-                    result = new DuiBoundCommand(path, arguments);
+                    IDuiCommand? command = null;
+                    (model as IDuiCommandStateAdapter)?.TryGetCommand(path, out command);
+                    result = new DuiBoundCommand(path, arguments, command);
                     break;
                 }
 

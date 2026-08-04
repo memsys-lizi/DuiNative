@@ -92,6 +92,7 @@ interface ShowcaseCommands {
   readonly setSelectedMetric: DuiCommand<readonly [value: string | number]>;
   readonly setMenuHotkey: DuiCommand<readonly [value: string]>;
   readonly setImportedFile: DuiCommand<readonly [value: string]>;
+  readonly simulateWork: DuiCommand<readonly []>;
   readonly exportConfiguration: DuiCommand<readonly []>;
 }
 
@@ -227,6 +228,20 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
           <Tooltip text="通知由 C# 状态控制，不会在游戏端执行 JavaScript。">
             <Button text="显示右上角通知" onClick={command.showToast} />
           </Tooltip>
+          <Button
+            text={command.simulateWork.pending ? "取消模拟任务" : "运行可取消任务"}
+            cancelWhenPending
+            onClick={command.simulateWork}
+          />
+          <Progress
+            label="命令执行进度"
+            min={0}
+            max={1}
+            value={command.simulateWork.progress ? command.simulateWork.progress : 0}
+          />
+          <Text
+            value={command.simulateWork.pending ? "命令正在执行，可再次点击取消" : model.status}
+          />
           <Progress label="资源载入进度" min={0} max={1} value={model.loadProgress} />
           <Row>
             <Spinner />

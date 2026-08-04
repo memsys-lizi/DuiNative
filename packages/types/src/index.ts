@@ -106,6 +106,7 @@ interface ButtonProps extends CommonProps {
   text: string;
   onClick?: DuiCommand<readonly []>;
   loading?: boolean;
+  cancelWhenPending?: boolean;
 }
 
 interface ShellProps extends ContainerProps {

@@ -392,7 +392,11 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
 
     private void DrawButton(UiNode node, DuiRect rect)
     {
-        var disabled = IsDisabled(node);
+        var bound = node.GetProperty("onClick") as DuiBoundCommand;
+        var command = bound?.Command;
+        var pending = DuiValue.ToBoolean(node.GetProperty("loading")) || (command?.Pending ?? false);
+        var canCancel = pending && DuiValue.ToBoolean(node.GetProperty("cancelWhenPending")) && command != null;
+        var disabled = IsDisabled(node) || (command != null && !command.CanExecute) || (pending && !canCancel);
         _native.BeginDisabled(disabled);
         _native.SetCursor(rect.X, rect.Y);
         var clicked = _native.InvisibleButton(NodeId(node.Id), rect.Width, rect.Height);
@@ -400,12 +404,32 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             ? Theme.AccentMuted
             : _native.ItemHovered ? Theme.BorderHover : Theme.PanelRaised;
         _native.DrawFilledRect(rect.X, rect.Y, rect.Right, rect.Bottom, background, Theme.Radius);
-        _native.DrawRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.Border, Theme.Radius, 1);
+        _native.DrawRect(
+            rect.X, rect.Y, rect.Right, rect.Bottom,
+            command?.Error != null ? Theme.Error : pending ? Theme.Accent : Theme.Border,
+            Theme.Radius,
+            command?.Error != null || pending ? 2 : 1);
         DrawText(node, rect.X + 12, rect.Y + 9, disabled);
+        if (pending)
+        {
+            _native.DrawSpinner(rect.Right - 20, rect.Y + rect.Height * 0.5f, 7, 2, _elapsedTime, Theme.Accent);
+        }
+        if (command?.Progress is double progress)
+        {
+            var fraction = (float)Math.Max(0, Math.Min(1, progress));
+            _native.DrawFilledRect(
+                rect.X + 2,
+                rect.Bottom - 4,
+                rect.X + 2 + (rect.Width - 4) * fraction,
+                rect.Bottom - 2,
+                Theme.Accent,
+                1);
+        }
         _native.EndDisabled();
         if (clicked && !disabled)
         {
-            _instance.Invoke(node, "onClick");
+            if (canCancel) command!.Cancel();
+            else _instance.Invoke(node, "onClick");
         }
     }
 

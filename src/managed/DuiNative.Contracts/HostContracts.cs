@@ -11,6 +11,11 @@ public interface IDuiModelAdapter : IDuiChangeSource
     bool TryExecute(string commandPath, object?[] arguments);
 }
 
+public interface IDuiCommandStateAdapter
+{
+    bool TryGetCommand(string path, out IDuiCommand? command);
+}
+
 public static class DuiAdapterConvert
 {
     public static T To<T>(object? value)

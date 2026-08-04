@@ -24,7 +24,7 @@ public sealed class DuiValueAttribute : Attribute
     public string? Name { get; }
 }
 
-[AttributeUsage(AttributeTargets.Method, Inherited = false)]
+[AttributeUsage(AttributeTargets.Method | AttributeTargets.Property, Inherited = false)]
 public sealed class DuiCommandAttribute : Attribute
 {
     public DuiCommandAttribute(string? name = null)

@@ -41,7 +41,44 @@ TSX 对应：
 <Toggle checked={model.enabled} onChange={command.setEnabled} />
 ```
 
-普通同步操作可以使用 `DuiCommand` 或 `DuiCommand<T>`。耗时操作可使用 `DuiAsyncCommand`，它提供执行中、错误、进度和取消状态的基础合同。
+上面这种写法适合“点一下马上完成”的操作。如果操作需要读文件、扫描 Mod 或等待游戏完成一项工作，就把命令声明成一个长期存在的对象：
+
+```csharp
+[DuiCommand]
+public DuiAsyncCommand ImportConfig { get; }
+
+public SettingsModel()
+{
+    ImportConfig = new DuiAsyncCommand(async work =>
+    {
+        for (var step = 1; step <= 10; step++)
+        {
+            await ImportOnePart(work.CancellationToken);
+            work.ReportProgress(step / 10d);
+        }
+    });
+}
+```
+
+这里的 `work` 只是一次工作的控制器：`CancellationToken` 告诉底层“用户要求停止了”，`ReportProgress` 把 0 到 1 之间的完成比例交给界面。框架会自动保存四个状态：是否正在运行、目前进度、能否运行，以及最后一次错误。
+
+TSX 可以直接读取这些状态：
+
+```tsx
+<Button
+  text={command.importConfig.pending ? "取消导入" : "开始导入"}
+  cancelWhenPending
+  onClick={command.importConfig}
+/>
+<Progress value={command.importConfig.progress ? command.importConfig.progress : 0} />
+<If when={command.importConfig.error != null}>
+  <ErrorText value={command.importConfig.error ? command.importConfig.error.message : ""} />
+</If>
+```
+
+按钮在任务运行时会显示转圈和进度条；出现错误时会显示红色边框。`cancelWhenPending` 表示再次点击正在运行的按钮会请求取消。如果不写它，按钮会在工作期间自动变成不可点击，防止同一项任务重复启动。
+
+普通同步操作仍可使用 `[DuiCommand]` 方法、`DuiCommand` 或 `DuiCommand<T>`。复杂计算和真正的游戏操作全部留在 C#；TSX 只决定如何显示状态。
 
 ## 列表
 

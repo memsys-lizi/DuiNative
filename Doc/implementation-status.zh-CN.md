@@ -18,6 +18,7 @@
 - 固定容量 `DuiPlotBuffer` / `DuiLogBuffer`、自定义高频数据源接口、直接绘制的 `Plot` 和只读取可见行的 `LogViewer`。
 - 直接读取 `DuiList<T>` 的裁剪表格、按稳定 id 展开的树，以及固定按键集合和无分配状态更新的 `KeyViewer`。
 - 下一按键及 Ctrl/Shift/Alt/Super 组合录入、单独 Esc 取消、录入期间键盘捕获状态、Windows 原生文件选择器和鼠标悬停提示。
+- 可观察的同步/异步命令状态：按钮自动显示执行中、进度和错误，可再次点击请求取消；TSX 也能读取这些状态并组合自己的反馈界面。
 - CLI、MSBuild、LSP、VS Code 扩展源码、Rider 插件源码、三平台 CI 和 SBOM 生成。
 
 ## 仍必须完成后才能发布 1.0.0
