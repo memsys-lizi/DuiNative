@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace DuiNative.Contracts;
 
@@ -164,5 +165,153 @@ public sealed class DuiLogBuffer : IDuiLogSource
         _start = 0;
         _count = 0;
         Version++;
+    }
+}
+
+public readonly struct DuiTreeItem
+{
+    public DuiTreeItem(long id, int depth, string label, bool hasChildren = false, bool expanded = false)
+    {
+        if (depth < 0) throw new ArgumentOutOfRangeException(nameof(depth));
+        Id = id;
+        Depth = depth;
+        Label = label ?? string.Empty;
+        HasChildren = hasChildren;
+        Expanded = expanded;
+    }
+
+    public long Id { get; }
+    public int Depth { get; }
+    public string Label { get; }
+    public bool HasChildren { get; }
+    public bool Expanded { get; }
+}
+
+public interface IDuiTreeSource
+{
+    int Count { get; }
+    int Version { get; }
+    bool TryGetItem(int index, out DuiTreeItem item);
+}
+
+/// <summary>
+/// Pre-order tree storage. Child rows immediately follow their parent and carry a larger Depth.
+/// </summary>
+public sealed class DuiTreeBuffer : IDuiTreeSource
+{
+    private readonly List<DuiTreeItem> _items = new List<DuiTreeItem>();
+
+    public int Count => _items.Count;
+    public int Version { get; private set; }
+
+    public void Add(DuiTreeItem item)
+    {
+        _items.Add(item);
+        Version++;
+    }
+
+    public void Reset(IEnumerable<DuiTreeItem> items)
+    {
+        if (items == null) throw new ArgumentNullException(nameof(items));
+        _items.Clear();
+        _items.AddRange(items);
+        Version++;
+    }
+
+    public bool TryGetItem(int index, out DuiTreeItem item)
+    {
+        if ((uint)index >= (uint)_items.Count)
+        {
+            item = default;
+            return false;
+        }
+        item = _items[index];
+        return true;
+    }
+}
+
+public readonly struct DuiKeyDefinition
+{
+    public DuiKeyDefinition(int id, string label)
+    {
+        Id = id;
+        Label = label ?? string.Empty;
+    }
+
+    public int Id { get; }
+    public string Label { get; }
+}
+
+public readonly struct DuiKeyState
+{
+    public DuiKeyState(int id, string label, bool isDown, long pressCount)
+    {
+        Id = id;
+        Label = label ?? string.Empty;
+        IsDown = isDown;
+        PressCount = pressCount;
+    }
+
+    public int Id { get; }
+    public string Label { get; }
+    public bool IsDown { get; }
+    public long PressCount { get; }
+}
+
+public interface IDuiKeySource
+{
+    int Count { get; }
+    int Version { get; }
+    bool TryGetKey(int index, out DuiKeyState state);
+}
+
+/// <summary>
+/// Fixed key set with allocation-free state updates after construction.
+/// </summary>
+public sealed class DuiKeyBuffer : IDuiKeySource
+{
+    private readonly DuiKeyState[] _states;
+    private readonly Dictionary<int, int> _indices;
+
+    public DuiKeyBuffer(params DuiKeyDefinition[] keys)
+    {
+        if (keys == null) throw new ArgumentNullException(nameof(keys));
+        _states = new DuiKeyState[keys.Length];
+        _indices = new Dictionary<int, int>(keys.Length);
+        for (var index = 0; index < keys.Length; index++)
+        {
+            if (_indices.ContainsKey(keys[index].Id))
+                throw new ArgumentException("Key ids must be unique.", nameof(keys));
+            _indices.Add(keys[index].Id, index);
+            _states[index] = new DuiKeyState(keys[index].Id, keys[index].Label, false, 0);
+        }
+    }
+
+    public int Count => _states.Length;
+    public int Version { get; private set; }
+
+    public bool SetDown(int id, bool down)
+    {
+        if (!_indices.TryGetValue(id, out var index)) return false;
+        var current = _states[index];
+        if (current.IsDown == down) return false;
+        _states[index] = new DuiKeyState(
+            current.Id,
+            current.Label,
+            down,
+            current.PressCount + (down ? 1 : 0));
+        Version++;
+        return true;
+    }
+
+    public bool TryGetKey(int index, out DuiKeyState state)
+    {
+        if ((uint)index >= (uint)_states.Length)
+        {
+            state = default;
+            return false;
+        }
+        state = _states[index];
+        return true;
     }
 }

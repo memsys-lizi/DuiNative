@@ -28,6 +28,14 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         new Dictionary<int, MultiSelectState>();
     private readonly Dictionary<int, LogRenderCache> _logCaches =
         new Dictionary<int, LogRenderCache>();
+    private readonly Dictionary<int, TableColumnCache> _tableColumns =
+        new Dictionary<int, TableColumnCache>();
+    private readonly Dictionary<int, TableRenderCache> _tableCaches =
+        new Dictionary<int, TableRenderCache>();
+    private readonly Dictionary<int, TreeRenderCache> _treeCaches =
+        new Dictionary<int, TreeRenderCache>();
+    private readonly Dictionary<int, KeyRenderCache> _keyCaches =
+        new Dictionary<int, KeyRenderCache>();
     private float _elapsedTime;
     private float _viewportWidth;
     private float _viewportHeight;
@@ -96,6 +104,13 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         _multiSelectStates.Clear();
         foreach (var value in _logCaches.Values) value.Dispose();
         _logCaches.Clear();
+        _tableColumns.Clear();
+        foreach (var value in _tableCaches.Values) value.Dispose();
+        _tableCaches.Clear();
+        foreach (var value in _treeCaches.Values) value.Dispose();
+        _treeCaches.Clear();
+        foreach (var value in _keyCaches.Values) value.Dispose();
+        _keyCaches.Clear();
     }
 
     private void OnNodeRemoved(int id)
@@ -117,6 +132,22 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         {
             logCache.Dispose();
             _logCaches.Remove(id);
+        }
+        _tableColumns.Remove(id);
+        if (_tableCaches.TryGetValue(id, out var tableCache))
+        {
+            tableCache.Dispose();
+            _tableCaches.Remove(id);
+        }
+        if (_treeCaches.TryGetValue(id, out var treeCache))
+        {
+            treeCache.Dispose();
+            _treeCaches.Remove(id);
+        }
+        if (_keyCaches.TryGetValue(id, out var keyCache))
+        {
+            keyCache.Dispose();
+            _keyCaches.Remove(id);
         }
     }
 
@@ -194,6 +225,15 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
                 break;
             case "LogViewer":
                 DrawLogViewer(node, rect);
+                break;
+            case "Table":
+                DrawTable(node, rect);
+                break;
+            case "Tree":
+                DrawTree(node, rect);
+                break;
+            case "KeyViewer":
+                DrawKeyViewer(node, rect);
                 break;
             case "Page":
             case "Section":
@@ -691,6 +731,214 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         }
     }
 
+    private void DrawTable(UiNode node, DuiRect rect)
+    {
+        var source = node.GetProperty("source") as IDuiListSource;
+        var columns = ColumnsOf(node);
+        if (source == null || columns.Items.Count == 0)
+        {
+            _native.DrawText(rect.X + 12, rect.Y + 10, Theme.MutedText, Utf8("暂无表格数据"));
+            return;
+        }
+        if (!_tableCaches.TryGetValue(node.Id, out var cache) || !ReferenceEquals(cache.Source, source))
+        {
+            cache?.Dispose();
+            cache = new TableRenderCache(source);
+            _tableCaches[node.Id] = cache;
+        }
+        cache.SetVersion(source.Version);
+
+        const float headerHeight = 30;
+        var rowHeight = Math.Max(18, Number(node.GetProperty("rowHeight"), 26));
+        var explicitWidth = 0f;
+        var flexible = 0;
+        foreach (var column in columns.Items)
+        {
+            if (column.Width > 0) explicitWidth += column.Width;
+            else flexible++;
+        }
+        var flexibleWidth = flexible == 0 ? 0 : Math.Max(40, (rect.Width - explicitWidth) / flexible);
+        var x = rect.X;
+        foreach (var column in columns.Items)
+        {
+            var width = column.Width > 0 ? column.Width : flexibleWidth;
+            _native.DrawFilledRect(x, rect.Y, x + width, rect.Y + headerHeight, Theme.AccentMuted, 0);
+            _native.DrawText(x + 8, rect.Y + 7, Theme.Text, Utf8(column.Label));
+            _native.DrawLine(x + width, rect.Y, x + width, rect.Bottom, Theme.Border, 1);
+            x += width;
+        }
+
+        var bodyHeight = Math.Max(1, rect.Height - headerHeight);
+        var visible = _native.BeginVirtualList(
+            NodeId(node.Id),
+            rect.X,
+            rect.Y + headerHeight,
+            rect.Width,
+            bodyHeight,
+            source.Count * rowHeight,
+            out var contentX,
+            out var contentY,
+            out var scrollY);
+        if (visible)
+        {
+            var first = Math.Max(0, (int)Math.Floor(scrollY / rowHeight) - 1);
+            var last = Math.Min(source.Count, (int)Math.Ceiling((scrollY + bodyHeight) / rowHeight) + 1);
+            var rowKeyName = DuiValue.ToText(node.GetProperty("rowKey"));
+            var selected = node.GetProperty("selectedKey");
+            for (var row = first; row < last; row++)
+            {
+                var y = contentY + row * rowHeight;
+                source.TryGetItemValue(row, rowKeyName, out var rowKey);
+                var isSelected = ValuesEqual(rowKey, selected);
+                if (isSelected || (row & 1) != 0)
+                {
+                    _native.DrawFilledRect(
+                        contentX,
+                        y,
+                        contentX + rect.Width,
+                        y + rowHeight,
+                        isSelected ? Theme.AccentMuted : Theme.PanelRaised,
+                        0);
+                }
+                _native.PushId(row);
+                _native.SetCursor(contentX, y);
+                var clicked = _native.InvisibleButton(NodeId(node.Id), rect.Width, rowHeight);
+                _native.PopId();
+                if (clicked && rowKey != null) _instance.Invoke(node, "onSelectionChange", rowKey);
+
+                x = contentX;
+                for (var columnIndex = 0; columnIndex < columns.Items.Count; columnIndex++)
+                {
+                    var column = columns.Items[columnIndex];
+                    var width = column.Width > 0 ? column.Width : flexibleWidth;
+                    if (source.TryGetItemValue(row, column.Key, out var value))
+                    {
+                        _native.DrawText(x + 8, y + 5, Theme.Text, cache.Text(row, columnIndex, value));
+                    }
+                    x += width;
+                }
+            }
+        }
+        _native.EndVirtualList();
+        _native.DrawRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.Border, Theme.Radius, 1);
+    }
+
+    private void DrawTree(UiNode node, DuiRect rect)
+    {
+        var source = node.GetProperty("source") as IDuiTreeSource;
+        if (source == null)
+        {
+            _native.DrawText(rect.X + 12, rect.Y + 10, Theme.MutedText, Utf8("暂无树数据"));
+            return;
+        }
+        if (!_treeCaches.TryGetValue(node.Id, out var cache) || !ReferenceEquals(cache.Source, source))
+        {
+            cache?.Dispose();
+            cache = new TreeRenderCache(source);
+            _treeCaches[node.Id] = cache;
+        }
+        cache.SetVersion(source.Version);
+        var rowHeight = Math.Max(18, Number(node.GetProperty("rowHeight"), 26));
+        var visibleCount = CountVisibleTreeRows(source, cache);
+        var visible = _native.BeginVirtualList(
+            NodeId(node.Id), rect.X, rect.Y, rect.Width, rect.Height, visibleCount * rowHeight,
+            out var contentX, out var contentY, out var scrollY);
+        if (visible)
+        {
+            var first = Math.Max(0, (int)Math.Floor(scrollY / rowHeight) - 1);
+            var last = Math.Min(visibleCount, (int)Math.Ceiling((scrollY + rect.Height) / rowHeight) + 1);
+            var hiddenDepth = -1;
+            var visibleIndex = 0;
+            for (var index = 0; index < source.Count && visibleIndex < last; index++)
+            {
+                if (!source.TryGetItem(index, out var item)) continue;
+                if (hiddenDepth >= 0 && item.Depth > hiddenDepth) continue;
+                if (hiddenDepth >= 0) hiddenDepth = -1;
+                var expanded = cache.Expanded(item);
+                if (visibleIndex >= first)
+                {
+                    var y = contentY + visibleIndex * rowHeight;
+                    if ((visibleIndex & 1) != 0)
+                        _native.DrawFilledRect(contentX, y, contentX + rect.Width, y + rowHeight, Theme.PanelRaised, 0);
+                    var indent = contentX + 8 + item.Depth * 18;
+                    if (item.HasChildren) DrawDisclosure(indent + 5, y + rowHeight * 0.5f, expanded, Theme.Accent);
+                    _native.DrawText(indent + 18, y + 5, Theme.Text, cache.Text(item));
+                    if (item.HasChildren)
+                    {
+                        _native.PushId(index);
+                        _native.SetCursor(contentX, y);
+                        var clicked = _native.InvisibleButton(NodeId(node.Id), rect.Width, rowHeight);
+                        _native.PopId();
+                        if (clicked)
+                        {
+                            cache.SetExpanded(item.Id, !expanded);
+                            _instance.Invoke(node, "onToggle", item.Id, !expanded);
+                        }
+                    }
+                }
+                visibleIndex++;
+                if (item.HasChildren && !expanded) hiddenDepth = item.Depth;
+            }
+        }
+        _native.EndVirtualList();
+        _native.DrawRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.Border, Theme.Radius, 1);
+    }
+
+    private static int CountVisibleTreeRows(IDuiTreeSource source, TreeRenderCache cache)
+    {
+        var count = 0;
+        var hiddenDepth = -1;
+        for (var index = 0; index < source.Count; index++)
+        {
+            if (!source.TryGetItem(index, out var item)) continue;
+            if (hiddenDepth >= 0 && item.Depth > hiddenDepth) continue;
+            if (hiddenDepth >= 0) hiddenDepth = -1;
+            count++;
+            if (item.HasChildren && !cache.Expanded(item)) hiddenDepth = item.Depth;
+        }
+        return count;
+    }
+
+    private void DrawKeyViewer(UiNode node, DuiRect rect)
+    {
+        var source = node.GetProperty("source") as IDuiKeySource;
+        if (source == null)
+        {
+            _native.DrawText(rect.X + 12, rect.Y + 10, Theme.MutedText, Utf8("暂无按键数据"));
+            return;
+        }
+        if (!_keyCaches.TryGetValue(node.Id, out var cache) || !ReferenceEquals(cache.Source, source))
+        {
+            cache?.Dispose();
+            cache = new KeyRenderCache(source);
+            _keyCaches[node.Id] = cache;
+        }
+        cache.SetVersion(source.Version);
+        var columns = Math.Max(1, (int)Number(node.GetProperty("columns"), 5));
+        var cellHeight = Math.Max(34, Number(node.GetProperty("cellHeight"), 54));
+        var cellWidth = rect.Width / columns;
+        for (var index = 0; index < source.Count; index++)
+        {
+            if (!source.TryGetKey(index, out var state)) continue;
+            var column = index % columns;
+            var row = index / columns;
+            var x = rect.X + column * cellWidth + 3;
+            var y = rect.Y + row * cellHeight + 3;
+            if (y + cellHeight - 6 > rect.Bottom) break;
+            _native.DrawFilledRect(
+                x, y, x + cellWidth - 6, y + cellHeight - 6,
+                state.IsDown ? Theme.AccentMuted : Theme.PanelRaised,
+                Theme.Radius);
+            _native.DrawRect(
+                x, y, x + cellWidth - 6, y + cellHeight - 6,
+                state.IsDown ? Theme.Accent : Theme.Border,
+                Theme.Radius,
+                state.IsDown ? 2 : 1);
+            _native.DrawText(x + 9, y + 7, state.IsDown ? Theme.Accent : Theme.Text, Utf8(state.Label));
+            _native.DrawText(x + 9, y + 28, Theme.MutedText, cache.CountText(state));
+        }
+    }
+
     private void DrawFieldLabel(UiNode node, DuiRect rect, bool disabled)
     {
         var label = DuiValue.ToText(node.GetProperty("label"));
@@ -831,6 +1079,33 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             }
         }
         _selectOptions[node.Id] = cached;
+        return cached;
+    }
+
+    private TableColumnCache ColumnsOf(UiNode node)
+    {
+        var source = node.GetProperty("columns");
+        if (_tableColumns.TryGetValue(node.Id, out var cached) && ReferenceEquals(cached.Source, source))
+            return cached;
+
+        cached = new TableColumnCache(source);
+        if (source is JsonElement array && array.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var element in array.EnumerateArray())
+            {
+                if (element.ValueKind != JsonValueKind.Object ||
+                    !element.TryGetProperty("key", out var key) ||
+                    !element.TryGetProperty("label", out var label)) continue;
+                var width = 0f;
+                if (element.TryGetProperty("width", out var widthValue) && widthValue.ValueKind == JsonValueKind.Number)
+                    width = Number(DuiValue.FromJson(widthValue), 0);
+                cached.Items.Add(new TableColumn(
+                    key.GetString() ?? string.Empty,
+                    label.GetString() ?? string.Empty,
+                    width));
+            }
+        }
+        _tableColumns[node.Id] = cached;
         return cached;
     }
 
@@ -980,6 +1255,26 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         public List<SelectOption> Items { get; } = new List<SelectOption>();
     }
 
+    private sealed class TableColumnCache
+    {
+        public TableColumnCache(object? source) => Source = source;
+        public object? Source { get; }
+        public List<TableColumn> Items { get; } = new List<TableColumn>();
+    }
+
+    private readonly struct TableColumn
+    {
+        public TableColumn(string key, string label, float width)
+        {
+            Key = key;
+            Label = label;
+            Width = width;
+        }
+        public string Key { get; }
+        public string Label { get; }
+        public float Width { get; }
+    }
+
     private readonly struct SelectOption
     {
         public SelectOption(string label, object? value)
@@ -1044,6 +1339,121 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         {
             foreach (var value in _text.Values) value.Dispose();
             _text.Clear();
+        }
+    }
+
+    private sealed class TableRenderCache : IDisposable
+    {
+        private readonly Dictionary<long, DuiUtf8String> _text =
+            new Dictionary<long, DuiUtf8String>();
+
+        public TableRenderCache(IDuiListSource source) => Source = source;
+        public IDuiListSource Source { get; }
+        public int Version { get; private set; } = -1;
+
+        public void SetVersion(int version)
+        {
+            if (Version == version) return;
+            Clear();
+            Version = version;
+        }
+
+        public DuiUtf8String Text(int row, int column, object? value)
+        {
+            var key = ((long)row << 32) | (uint)column;
+            if (!_text.TryGetValue(key, out var text))
+            {
+                text = new DuiUtf8String(DuiValue.ToText(value));
+                _text.Add(key, text);
+            }
+            return text;
+        }
+
+        public void Dispose() => Clear();
+        private void Clear()
+        {
+            foreach (var value in _text.Values) value.Dispose();
+            _text.Clear();
+        }
+    }
+
+    private sealed class TreeRenderCache : IDisposable
+    {
+        private readonly Dictionary<long, DuiUtf8String> _labels =
+            new Dictionary<long, DuiUtf8String>();
+        private readonly Dictionary<long, bool> _expanded =
+            new Dictionary<long, bool>();
+
+        public TreeRenderCache(IDuiTreeSource source) => Source = source;
+        public IDuiTreeSource Source { get; }
+        public int Version { get; private set; } = -1;
+
+        public void SetVersion(int version)
+        {
+            if (Version == version) return;
+            ClearLabels();
+            Version = version;
+        }
+
+        public bool Expanded(DuiTreeItem item) =>
+            _expanded.TryGetValue(item.Id, out var value) ? value : item.Expanded;
+
+        public void SetExpanded(long id, bool value) => _expanded[id] = value;
+
+        public DuiUtf8String Text(DuiTreeItem item)
+        {
+            if (!_labels.TryGetValue(item.Id, out var text))
+            {
+                text = new DuiUtf8String(item.Label);
+                _labels.Add(item.Id, text);
+            }
+            return text;
+        }
+
+        public void Dispose()
+        {
+            ClearLabels();
+            _expanded.Clear();
+        }
+
+        private void ClearLabels()
+        {
+            foreach (var value in _labels.Values) value.Dispose();
+            _labels.Clear();
+        }
+    }
+
+    private sealed class KeyRenderCache : IDisposable
+    {
+        private readonly Dictionary<int, DuiUtf8String> _counts =
+            new Dictionary<int, DuiUtf8String>();
+
+        public KeyRenderCache(IDuiKeySource source) => Source = source;
+        public IDuiKeySource Source { get; }
+        public int Version { get; private set; } = -1;
+
+        public void SetVersion(int version)
+        {
+            if (Version == version) return;
+            Clear();
+            Version = version;
+        }
+
+        public DuiUtf8String CountText(DuiKeyState state)
+        {
+            if (!_counts.TryGetValue(state.Id, out var text))
+            {
+                text = new DuiUtf8String(DuiValue.ToText(state.PressCount));
+                _counts.Add(state.Id, text);
+            }
+            return text;
+        }
+
+        public void Dispose() => Clear();
+        private void Clear()
+        {
+            foreach (var value in _counts.Values) value.Dispose();
+            _counts.Clear();
         }
     }
 }

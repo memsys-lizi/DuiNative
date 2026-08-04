@@ -38,6 +38,8 @@ export interface DuiComponentContext<TProps> {
 export type DuiElement = Readonly<{ readonly __duiElement: unique symbol }>;
 export type DuiPlotSource = Readonly<{ readonly __duiPlotSource: unique symbol }>;
 export type DuiLogSource = Readonly<{ readonly __duiLogSource: unique symbol }>;
+export type DuiTreeSource = Readonly<{ readonly __duiTreeSource: unique symbol }>;
+export type DuiKeySource = Readonly<{ readonly __duiKeySource: unique symbol }>;
 export type DuiChild = DuiElement | string | number | boolean | null | undefined;
 export type DuiComponent<TProps = Record<string, unknown>> = (props: TProps) => DuiElement;
 
@@ -193,6 +195,31 @@ interface LogViewerProps extends CommonProps {
   follow?: boolean;
 }
 
+type TableProps<T> = Omit<CommonProps, "children"> & {
+  source: readonly T[];
+  rowKey: keyof T & string;
+  columns: readonly Readonly<{
+    key: keyof T & string;
+    label: string;
+    width?: number;
+  }>[];
+  rowHeight?: number;
+  selectedKey?: string | number;
+  onSelectionChange?: DuiCommand<readonly [key: string | number]>;
+};
+
+interface TreeProps extends CommonProps {
+  source: DuiTreeSource;
+  rowHeight?: number;
+  onToggle?: DuiCommand<readonly [id: number, expanded: boolean]>;
+}
+
+interface KeyViewerProps extends CommonProps {
+  source: DuiKeySource;
+  columns?: number;
+  cellHeight?: number;
+}
+
 interface InputProps extends ValueProps<string> {
   placeholder?: string;
   error?: string | null;
@@ -239,12 +266,14 @@ export const Progress = component<ProgressProps>("Progress");
 export const Spinner = component<CommonProps>("Spinner");
 export const EmptyState = component<TextProps>("EmptyState");
 export const ErrorText = component<TextProps>("ErrorText");
-export const Table = component<ContainerProps>("Table");
-export const Tree = component<ContainerProps>("Tree");
+export function Table<T>(props: TableProps<T>): DuiElement {
+  return marker(props) as DuiElement;
+}
+export const Tree = component<TreeProps>("Tree");
 export const Inspector = component<ContainerProps>("Inspector");
 export const LogViewer = component<LogViewerProps>("LogViewer");
 export const Plot = component<PlotProps>("Plot");
-export const KeyViewer = component<CommonProps & { source: unknown }>("KeyViewer");
+export const KeyViewer = component<KeyViewerProps>("KeyViewer");
 export function VirtualList<T>(props: VirtualListProps<T>): DuiElement {
   return marker(props) as DuiElement;
 }

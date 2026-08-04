@@ -190,6 +190,33 @@ Section:hover {
 
 当前 `Plot` 已提供单条自动缩放折线，`LogViewer` 已提供级别颜色、交替行背景、可视行裁剪和跟随模式。多曲线、坐标提示、搜索和复制属于后续高级数据组件阶段。
 
+## 表格、树和按键显示
+
+`Table` 直接读取 C# 的 `DuiList<T>`，TSX 会根据列表项类型检查列名：
+
+```tsx
+<Table
+  height={220}
+  source={model.players}
+  rowKey="id"
+  selectedKey={model.selectedPlayerId}
+  onSelectionChange={command.selectPlayer}
+  columns={[
+    { key: "name", label: "玩家", width: 160 },
+    { key: "score", label: "分数" },
+  ]}
+/>
+```
+
+如果把 `score` 拼错，编辑器会直接提示。表格包含固定表头、交替行背景、选中状态和滚动裁剪，只会读取当前屏幕内的单元格。当前尚未加入列排序、拖动列宽和单元格编辑。
+
+```tsx
+<Tree height={200} source={model.components} onToggle={command.saveTreeState} />
+<KeyViewer height={140} columns={4} cellHeight={58} source={model.keys} />
+```
+
+`Tree` 使用稳定节点 id 保存展开状态，并只绘制展开后可见的行。`KeyViewer` 会显示按键名、是否按下和累计按下次数。对应 C# 数据建立方法见 [C# 数据与操作](04-csharp-models-and-commands.zh-CN.md#树和按键状态)。
+
 `TextInput` 和 `SearchBar` 已接入 Dear ImGui 的原生 UTF-8 文本编辑，并通过 `onChange` 把新文字传给 C# 或页面局部状态。文字没有变化时会复用原生缓冲区，不会每帧重新生成托管字符串。中文输入法“已经确认的文字”可以进入输入框；拼音仍在选择期间的组合文字显示与候选窗口位置尚未完成实机验收。
 
 ## 参考截图风格怎样实现

@@ -5,6 +5,7 @@ import {
   Dialog,
   For,
   If,
+  KeyViewer,
   MultiSelect,
   LogViewer,
   NumberInput,
@@ -20,15 +21,19 @@ import {
   Slider,
   Spinner,
   StatusBar,
+  Table,
   Text,
   Toast,
   Toggle,
+  Tree,
   VirtualList,
   css,
   defineView,
   type DuiCommand,
   type DuiLogSource,
+  type DuiKeySource,
   type DuiPlotSource,
+  type DuiTreeSource,
 } from "@duinative/native";
 
 interface ShowcaseModel {
@@ -47,6 +52,10 @@ interface ShowcaseModel {
   readonly telemetryOpen: boolean;
   readonly frameTimes: DuiPlotSource;
   readonly runtimeLogs: DuiLogSource;
+  readonly dataComponentsOpen: boolean;
+  readonly selectedMetric: number;
+  readonly componentTree: DuiTreeSource;
+  readonly keyStates: DuiKeySource;
   readonly status: string;
   readonly metrics: readonly Readonly<{
     id: number;
@@ -74,6 +83,8 @@ interface ShowcaseCommands {
   readonly showToast: DuiCommand<readonly []>;
   readonly dismissToast: DuiCommand<readonly []>;
   readonly setTelemetryOpen: DuiCommand<readonly [value: boolean]>;
+  readonly setDataComponentsOpen: DuiCommand<readonly [value: boolean]>;
+  readonly setSelectedMetric: DuiCommand<readonly [value: string | number]>;
   readonly exportConfiguration: DuiCommand<readonly []>;
 }
 
@@ -233,6 +244,27 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
         >
           <Plot label="最近 240 帧耗时（毫秒）" height={150} source={model.frameTimes} />
           <LogViewer height={180} rowHeight={24} follow source={model.runtimeLogs} />
+        </Section>
+
+        <Section
+          title="表格、树与按键"
+          collapsible
+          open={model.dataComponentsOpen}
+          onOpenChange={command.setDataComponentsOpen}
+        >
+          <Table
+            height={180}
+            source={model.metrics}
+            rowKey="id"
+            selectedKey={model.selectedMetric}
+            onSelectionChange={command.setSelectedMetric}
+            columns={[
+              { key: "name", label: "项目", width: 150 },
+              { key: "value", label: "当前值" },
+            ]}
+          />
+          <Tree height={160} source={model.componentTree} />
+          <KeyViewer height={120} columns={4} cellHeight={58} source={model.keyStates} />
         </Section>
 
         <StatusBar>

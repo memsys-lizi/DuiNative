@@ -83,6 +83,23 @@ public sealed class DuiDocumentInstanceTests
         Assert.True(log.TryGetEntry(1, out var newestLog));
         Assert.Equal("第二条", oldestLog.Message);
         Assert.Equal(DuiLogLevel.Error, newestLog.Level);
+
+        var tree = new DuiTreeBuffer();
+        tree.Add(new DuiTreeItem(1, 0, "根", true, true));
+        tree.Add(new DuiTreeItem(2, 1, "子项"));
+        Assert.Equal(2, tree.Count);
+        Assert.True(tree.TryGetItem(1, out var treeItem));
+        Assert.Equal(1, treeItem.Depth);
+
+        var keys = new DuiKeyBuffer(
+            new DuiKeyDefinition(1, "A"),
+            new DuiKeyDefinition(2, "D"));
+        Assert.True(keys.SetDown(1, true));
+        Assert.False(keys.SetDown(1, true));
+        Assert.True(keys.SetDown(1, false));
+        Assert.True(keys.TryGetKey(0, out var keyState));
+        Assert.False(keyState.IsDown);
+        Assert.Equal(1, keyState.PressCount);
     }
 
     [Fact]

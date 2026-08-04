@@ -88,6 +88,36 @@ public void ReportError(string message)
 
 开发者也可以自己实现 `IDuiPlotSource` 或 `IDuiLogSource`，例如直接读取游戏已有的环形缓冲区，而不必再复制一份数据。每次内容变化时增加 `Version`，绘制器就能判断日志是否需要跟随到底部。
 
+## 树和按键状态
+
+树使用“按显示顺序排好的节点”，每个节点记录自己的层级：
+
+```csharp
+[DuiValue]
+public DuiTreeBuffer Components { get; } = new();
+
+Components.Add(new DuiTreeItem(1, 0, "设置", hasChildren: true, expanded: true));
+Components.Add(new DuiTreeItem(2, 1, "画面"));
+Components.Add(new DuiTreeItem(3, 1, "输入"));
+```
+
+这里的 `depth` 为 `0` 表示最外层，`1` 表示它的直接子项。树的展开状态由组件按节点 id 保存，不需要每次折叠都重建数据；如果 Mod 需要保存展开状态，也可以通过 `onToggle` 接收节点 id 和新状态。
+
+按键显示器先固定要展示的按键，游戏运行时只更新按下状态：
+
+```csharp
+[DuiValue]
+public DuiKeyBuffer Keys { get; } = new(
+    new DuiKeyDefinition(1, "A"),
+    new DuiKeyDefinition(2, "D"),
+    new DuiKeyDefinition(3, "Space"));
+
+Keys.SetDown(1, true);  // 第一次按下时，次数自动加一
+Keys.SetDown(1, false);
+```
+
+初始化完成后，`SetDown` 不建立新数组或新字典。若游戏已经有自己的按键统计，可直接实现 `IDuiKeySource`。
+
 ## 为什么不每帧使用字符串查找
 
 C# 生成器会根据 `[DuiModel]`、`[DuiValue]` 和 `[DuiCommand]` 生成直接调用代码，同时生成 TSX 需要的 `.d.ts` 数据说明。运行时因此不必每帧拿着属性名字去反复搜索 C# 对象。

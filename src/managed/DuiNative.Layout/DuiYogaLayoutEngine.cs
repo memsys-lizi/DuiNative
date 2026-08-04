@@ -193,6 +193,9 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
             case "Spinner":
             case "Plot":
             case "LogViewer":
+            case "Table":
+            case "Tree":
+            case "KeyViewer":
             case "VirtualList":
                 return true;
             default:
@@ -205,6 +208,9 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
         type == "Progress" ? 28 :
         type == "Plot" ? 160 :
         type == "LogViewer" ? 220 :
+        type == "Table" ? 240 :
+        type == "Tree" ? 220 :
+        type == "KeyViewer" ? 180 :
         type == "VirtualList" ? 300 : 36;
 
     private static float DefaultGap(string type)

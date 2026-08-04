@@ -24,6 +24,24 @@ public sealed class ShowcaseModel
         FrameTimes = new DuiPlotBuffer(240);
         RuntimeLogs = new DuiLogBuffer(200);
         RuntimeLogs.Add("高频日志通道已连接");
+        DataComponentsOpen = new DuiSignal<bool>(false);
+        SelectedMetric = new DuiSignal<int>(1);
+        ComponentTree = new DuiTreeBuffer();
+        ComponentTree.Add(new DuiTreeItem(1, 0, "DuiNative Showcase", true, true));
+        ComponentTree.Add(new DuiTreeItem(2, 1, "实时参数", true, true));
+        ComponentTree.Add(new DuiTreeItem(3, 2, "速度与模糊"));
+        ComponentTree.Add(new DuiTreeItem(4, 2, "颜色和显示模式"));
+        ComponentTree.Add(new DuiTreeItem(5, 1, "数据组件", true));
+        ComponentTree.Add(new DuiTreeItem(6, 2, "曲线、日志和表格"));
+        KeyStates = new DuiKeyBuffer(
+            new DuiKeyDefinition(0, "F8"),
+            new DuiKeyDefinition(1, "A"),
+            new DuiKeyDefinition(2, "D"),
+            new DuiKeyDefinition(3, "Space"),
+            new DuiKeyDefinition(4, "J"),
+            new DuiKeyDefinition(5, "K"),
+            new DuiKeyDefinition(6, "L"),
+            new DuiKeyDefinition(7, "Shift"));
         Status = new DuiSignal<string>("DuiNative 已连接到 ADOFAI");
         Metrics = new DuiList<ShowcaseMetric>();
         Metrics.Add(new ShowcaseMetric(1, "运行时", "C# / Yoga / Dear ImGui"));
@@ -51,6 +69,10 @@ public sealed class ShowcaseModel
     [DuiValue] public DuiSignal<bool> TelemetryOpen { get; }
     [DuiValue] public DuiPlotBuffer FrameTimes { get; }
     [DuiValue] public DuiLogBuffer RuntimeLogs { get; }
+    [DuiValue] public DuiSignal<bool> DataComponentsOpen { get; }
+    [DuiValue] public DuiSignal<int> SelectedMetric { get; }
+    [DuiValue] public DuiTreeBuffer ComponentTree { get; }
+    [DuiValue] public DuiKeyBuffer KeyStates { get; }
     [DuiValue] public DuiSignal<string> Status { get; }
     [DuiValue] public DuiList<ShowcaseMetric> Metrics { get; }
     [DuiValue] public DuiList<ShowcaseLogEntry> LogEntries { get; }
@@ -147,6 +169,18 @@ public sealed class ShowcaseModel
         TelemetryOpen.Value = value;
     }
 
+    [DuiCommand]
+    public void SetDataComponentsOpen(bool value)
+    {
+        DataComponentsOpen.Value = value;
+    }
+
+    [DuiCommand]
+    public void SetSelectedMetric(int value)
+    {
+        SelectedMetric.Value = value;
+    }
+
     public void RecordFrame(float milliseconds)
     {
         FrameTimes.Add(milliseconds);
@@ -154,6 +188,11 @@ public sealed class ShowcaseModel
         {
             RuntimeLogs.Add("已采集 " + FrameTimes.Version + " 帧；当前 " + milliseconds.ToString("F2") + " ms");
         }
+        var phase = FrameTimes.Version % 180;
+        KeyStates.SetDown(1, phase >= 10 && phase < 28);
+        KeyStates.SetDown(2, phase >= 45 && phase < 65);
+        KeyStates.SetDown(3, phase >= 90 && phase < 105);
+        KeyStates.SetDown(4, phase >= 130 && phase < 142);
     }
 
     [DuiCommand]
