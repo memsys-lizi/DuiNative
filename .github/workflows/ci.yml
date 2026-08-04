@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  managed-and-compiler:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.20.0
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.18.0
+          cache: pnpm
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.302
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm test:portable
+      - run: pnpm check:docs
+      - run: pnpm generate-sbom
+      - run: dotnet test tests/DuiNative.Binary.Tests/DuiNative.Binary.Tests.csproj --configuration Release
+      - run: dotnet test tests/DuiNative.Runtime.Tests/DuiNative.Runtime.Tests.csproj --configuration Release
+      - run: dotnet build src/managed/DuiNative.Host.Unity/DuiNative.Host.Unity.csproj --configuration Release
+      - run: dotnet pack src/managed/DuiNative.Build/DuiNative.Build.csproj --configuration Release --output artifacts/packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: managed-${{ matrix.os }}
+          path: |
+            artifacts/packages
+            artifacts/sbom
+
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            library: duinative_native_v1.dll
+            platform: windows-x64
+          - os: ubuntu-latest
+            library: libduinative_native_v1.so
+            platform: linux-x64
+          - os: macos-13
+            library: libduinative_native_v1.dylib
+            platform: macos-x64
+          - os: macos-14
+            library: libduinative_native_v1.dylib
+            platform: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Bootstrap pinned sources (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./eng/bootstrap-native.ps1
+      - name: Bootstrap pinned sources (Unix)
+        if: runner.os != 'Windows'
+        run: ./eng/bootstrap-native.sh
+      - name: Configure
+        run: cmake -S src/native -B artifacts/native-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/artifacts/native/${{ matrix.platform }}
+      - name: Build and install
+        run: cmake --build artifacts/native-build --target install
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.platform }}
+          path: artifacts/native/${{ matrix.platform }}/${{ matrix.library }}

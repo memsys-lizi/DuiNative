@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <Description>Public model, command and host contracts for DuiNative.</Description>
+    <PackageId>DuiNative.Contracts</PackageId>
+  </PropertyGroup>
+</Project>

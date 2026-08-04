@@ -1,0 +1,101 @@
+# 安装与第一个界面
+
+## 1. 谁需要安装开发工具
+
+只有 **Mod 开发者**需要 Node.js、pnpm 和 .NET SDK。它们负责把人写的 `.dui.tsx` 转成游戏能直接读取的 `.duib` 或 `.duipack`。
+
+**玩家不需要这些工具。** 玩家最终只收到 Mod DLL、UI 数据、图片字体以及对应系统的原生库。游戏里没有 JavaScript，也不会现场编译 TSX。
+
+当前锁定版本为：
+
+| 工具 | 版本 | 用途 |
+|---|---:|---|
+| Node.js | 24.18.0 | 运行开发期编译工具 |
+| pnpm | 11.20.0 | 下载并管理项目里的开发工具 |
+| TypeScript 编译接口 | 6.0.2 | 检查 TSX 类型并读取源码结构 |
+| .NET SDK | 10.0.302 | 构建框架与当前示例；Mod 可按游戏环境使用兼容 SDK |
+
+## 2. 公开发布后的新项目流程
+
+```powershell
+pnpm dlx @duinative/compiler create MyMod
+Set-Location MyMod
+pnpm install
+pnpm exec dui doctor
+code .
+```
+
+这些命令会在 `MyMod` 内生成设置和安装依赖。项目不会记住框架作者电脑上的目录。
+
+> 当前软件包尚未发布到公共软件包网站，所以这组在线命令是最终使用方式，不是当前外部下载地址。仓库开发阶段请使用下一节的离线安装包。
+
+## 3. 当前阶段的离线测试方式
+
+仓库构建后会产生：
+
+- `artifacts/npm/duinative-native-0.1.0-dev.tgz`：TSX 标签和参数说明安装包。
+- `artifacts/npm/duinative-compiler-0.1.0-dev.tgz`：检查、编译、打包工具安装包。
+- `artifacts/editors/duinative-vscode.vsix`：VS Code 插件安装文件。
+
+把三者复制到另一台开发电脑，然后运行：
+
+```powershell
+New-Item -ItemType Directory MyMod
+Set-Location MyMod
+pnpm init
+pnpm add -D "工具目录/duinative-native-0.1.0-dev.tgz" "工具目录/duinative-compiler-0.1.0-dev.tgz"
+pnpm exec dui create .
+pnpm install
+pnpm exec dui doctor
+code --install-extension "工具目录/duinative-vscode.vsix"
+code .
+```
+
+`dui doctor` 全部显示 `OK` 才算环境完整。仓库的自动测试会在系统临时目录执行同样的隔离安装，确保它没有偷偷使用源码仓库。
+
+## 4. 第一个 `.dui.tsx`
+
+`UI/Main.dui.tsx`：
+
+```tsx
+import { Button, Page, Section, Text, defineView } from "@duinative/native";
+
+interface MainModel {
+  readonly title: string;
+}
+
+interface MainCommands {
+  readonly close: import("@duinative/native").DuiCommand<readonly []>;
+}
+
+export default defineView<MainModel, MainCommands>(({ model, command }) => (
+  <Page title={model.title}>
+    <Section title="示例">
+      <Text value="这段文字最终不会以 JavaScript 形式进入游戏。" />
+      <Button text="关闭" onClick={command.close} />
+    </Section>
+  </Page>
+));
+```
+
+检查和构建：
+
+```powershell
+pnpm exec dui check
+pnpm exec dui build
+```
+
+成功后，默认输出位于 `obj/dui/Main.duib`。
+
+## 5. VS Code 仍然标红怎么办
+
+按顺序执行：
+
+1. 确认打开的是包含 `package.json` 和 `tsconfig.json` 的项目根目录，而不是只打开单个 TSX 文件。
+2. 运行 `pnpm install`。
+3. 运行 `pnpm exec dui doctor`。
+4. 在 VS Code 命令面板执行“Developer: Reload Window”。
+5. 如果是 DuiNative 专属规则没有提示，安装 `.vsix` 插件；普通标签类型检查不依赖作者电脑的插件开发目录。
+
+不要通过修改 VS Code 全局设置或写死 `D:\Doc\DuiNative` 来消除报错。这种修法无法随项目交给其他人。
+

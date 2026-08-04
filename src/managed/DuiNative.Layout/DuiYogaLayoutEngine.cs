@@ -1,0 +1,228 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using DuiNative.Native;
+using DuiNative.Runtime;
+
+namespace DuiNative.Layout;
+
+public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
+{
+    private readonly Dictionary<int, DuiLayoutNode> _layoutNodes =
+        new Dictionary<int, DuiLayoutNode>();
+    private bool _treeBuilt;
+
+    public void Calculate(IReadOnlyList<UiNode> roots, float width, float height, float scale)
+    {
+        if (!_treeBuilt)
+        {
+            foreach (var root in roots)
+            {
+                BuildTree(root);
+            }
+
+            _treeBuilt = true;
+        }
+
+        foreach (var root in roots)
+        {
+            ConfigureRecursive(root, scale);
+            var layout = _layoutNodes[root.Id];
+            layout.SetWidth(width);
+            layout.SetHeight(height);
+            layout.Calculate(width, height);
+            ApplyRecursive(root, 0, 0);
+        }
+    }
+
+    public void Dispose()
+    {
+        foreach (var layoutNode in _layoutNodes.Values)
+        {
+            layoutNode.Dispose();
+        }
+
+        _layoutNodes.Clear();
+    }
+
+    private void BuildTree(UiNode node)
+    {
+        var layout = new DuiLayoutNode();
+        _layoutNodes.Add(node.Id, layout);
+        for (var index = 0; index < node.Children.Count; index++)
+        {
+            var child = node.Children[index];
+            BuildTree(child);
+            layout.InsertChild(_layoutNodes[child.Id], index);
+        }
+    }
+
+    private void ConfigureRecursive(UiNode node, float scale)
+    {
+        var layout = _layoutNodes[node.Id];
+        var type = node.Type;
+        layout.SetFlexDirection(type == "AppShell" || type == "Row" || type == "FormRow"
+            ? DuiFlexDirection.Row
+            : DuiFlexDirection.Column);
+        layout.SetGap(Number(node, "gap", DefaultGap(type)) * scale);
+        layout.SetPadding(DuiLayoutEdge.All, Number(node, "padding", DefaultPadding(type)) * scale);
+        ApplyEdge(node, layout, "padding-left", DuiLayoutEdge.Left, true, scale);
+        ApplyEdge(node, layout, "padding-top", DuiLayoutEdge.Top, true, scale);
+        ApplyEdge(node, layout, "padding-right", DuiLayoutEdge.Right, true, scale);
+        ApplyEdge(node, layout, "padding-bottom", DuiLayoutEdge.Bottom, true, scale);
+        var title = node.GetProperty("title");
+        if (title != null)
+        {
+            var topPadding = Number(node, "padding-top", Number(node, "padding", DefaultPadding(type)));
+            layout.SetPadding(DuiLayoutEdge.Top, (topPadding + HeaderHeight(type)) * scale);
+        }
+        var margin = Number(node, "margin", 0) * scale;
+        layout.SetMargin(DuiLayoutEdge.All, margin);
+        ApplyEdge(node, layout, "margin-left", DuiLayoutEdge.Left, false, scale);
+        ApplyEdge(node, layout, "margin-top", DuiLayoutEdge.Top, false, scale);
+        ApplyEdge(node, layout, "margin-right", DuiLayoutEdge.Right, false, scale);
+        ApplyEdge(node, layout, "margin-bottom", DuiLayoutEdge.Bottom, false, scale);
+
+        if (type == "Sidebar")
+        {
+            layout.SetWidth(Number(node, "width", 300) * scale);
+        }
+        else if (type == "Page")
+        {
+            layout.SetFlexGrow(1);
+        }
+        else if (IsControl(type))
+        {
+            layout.SetHeight(Number(node, "height", DefaultControlHeight(type)) * scale);
+        }
+
+        ApplyLength(node.GetProperty("width"), layout.SetWidth, layout.SetWidthPercent, scale);
+        ApplyLength(node.GetProperty("height"), layout.SetHeight, layout.SetHeightPercent, scale);
+        foreach (var child in node.Children)
+        {
+            ConfigureRecursive(child, scale);
+        }
+    }
+
+    private void ApplyRecursive(UiNode node, float parentX, float parentY)
+    {
+        var layout = _layoutNodes[node.Id];
+        var x = parentX + layout.Left;
+        var y = parentY + layout.Top;
+        node.Layout = new DuiRect(x, y, layout.Width, layout.Height);
+        node.LayoutDirty = false;
+        foreach (var child in node.Children)
+        {
+            ApplyRecursive(child, x, y);
+        }
+    }
+
+    private static bool IsControl(string type)
+    {
+        switch (type)
+        {
+            case "Text":
+            case "Value":
+            case "Button":
+            case "Toggle":
+            case "Slider":
+            case "NumberInput":
+            case "TextInput":
+            case "Select":
+            case "ColorPicker":
+            case "SearchBar":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static float DefaultControlHeight(string type) =>
+        type == "Text" || type == "Value" ? 24 : 36;
+
+    private static float DefaultGap(string type)
+    {
+        switch (type)
+        {
+            case "AppShell": return 14;
+            case "Page": return 12;
+            case "Section": return 8;
+            default: return 4;
+        }
+    }
+
+    private static float DefaultPadding(string type)
+    {
+        switch (type)
+        {
+            case "AppShell": return 18;
+            case "Sidebar": return 14;
+            case "Page": return 18;
+            case "Section": return 12;
+            default: return 0;
+        }
+    }
+
+    private static float HeaderHeight(string type)
+    {
+        switch (type)
+        {
+            case "Page": return 48;
+            case "Sidebar": return 34;
+            case "Section":
+            case "NavigationGroup": return 28;
+            default: return 26;
+        }
+    }
+
+    private static float Number(UiNode node, string property, float fallback)
+    {
+        var value = node.GetProperty(property);
+        if (value == null)
+        {
+            return fallback;
+        }
+
+        return Convert.ToSingle(value, CultureInfo.InvariantCulture);
+    }
+
+    private static void ApplyEdge(
+        UiNode node,
+        DuiLayoutNode layout,
+        string property,
+        DuiLayoutEdge edge,
+        bool padding,
+        float scale)
+    {
+        var value = node.GetProperty(property);
+        if (value == null) return;
+        var number = Convert.ToSingle(value, CultureInfo.InvariantCulture) * scale;
+        if (padding) layout.SetPadding(edge, number); else layout.SetMargin(edge, number);
+    }
+
+    private static void ApplyLength(
+        object? value,
+        Action<float> points,
+        Action<float> percent,
+        float scale)
+    {
+        if (value == null)
+        {
+            return;
+        }
+
+        if (value is string text && text.EndsWith("%", StringComparison.Ordinal) &&
+            float.TryParse(text.Substring(0, text.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out var ratio))
+        {
+            percent(ratio);
+            return;
+        }
+
+        if (value is string auto && auto == "auto")
+        {
+            return;
+        }
+
+        points(Convert.ToSingle(value, CultureInfo.InvariantCulture) * scale);
+    }
+}

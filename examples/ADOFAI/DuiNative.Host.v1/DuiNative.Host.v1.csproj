@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>DuiNative.Host.v1</AssemblyName>
+    <RootNamespace>DuiNative.Host.V1</RootNamespace>
+    <EnableDefaultItems>true</EnableDefaultItems>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/managed/DuiNative.Host.Unity/DuiNative.Host.Unity.csproj" />
+    <Reference Include="UnityModManager" HintPath="$(UnityModManagerDir)\UnityModManager.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(UnityManagedDir)\UnityEngine.CoreModule.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Info.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

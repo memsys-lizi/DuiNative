@@ -1,0 +1,8 @@
+{
+  "typescript.tsdk": ".typescript-vscode/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "files.associations": {
+    "*.dui.tsx": "typescriptreact"
+  },
+  "typescript.preferences.importModuleSpecifier": "non-relative"
+}

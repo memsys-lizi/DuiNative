@@ -1,0 +1,388 @@
+#include "duinative.h"
+
+#include "imgui.h"
+#include "yoga/Yoga.h"
+
+#include <new>
+
+struct DuiNativeContext {
+    ImGuiContext* imgui;
+};
+
+struct DuiLayoutNode {
+    YGNodeRef yoga;
+};
+
+namespace {
+ImDrawData* draw_data() {
+    return ImGui::GetCurrentContext() == nullptr ? nullptr : ImGui::GetDrawData();
+}
+
+ImDrawList* draw_list(int32_t index) {
+    auto* data = draw_data();
+    if (data == nullptr || index < 0 || index >= data->CmdListsCount) {
+        return nullptr;
+    }
+    return data->CmdLists[index];
+}
+
+YGEdge yoga_edge(int32_t edge) {
+    if (edge < static_cast<int32_t>(YGEdgeLeft) || edge > static_cast<int32_t>(YGEdgeAll)) {
+        return YGEdgeAll;
+    }
+    return static_cast<YGEdge>(edge);
+}
+}
+
+uint32_t dui_native_abi_version() {
+    return 1;
+}
+
+const char* dui_native_imgui_version() {
+    return IMGUI_VERSION;
+}
+
+DuiNativeContext* dui_context_create() {
+    auto* context = new (std::nothrow) DuiNativeContext{};
+    if (context == nullptr) {
+        return nullptr;
+    }
+    IMGUI_CHECKVERSION();
+    context->imgui = ImGui::CreateContext();
+    if (context->imgui == nullptr) {
+        delete context;
+        return nullptr;
+    }
+    ImGui::SetCurrentContext(context->imgui);
+    auto& io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+#ifdef IMGUI_HAS_DOCK
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+#endif
+    io.IniFilename = nullptr;
+    io.LogFilename = nullptr;
+    io.Fonts->AddFontDefault();
+    return context;
+}
+
+void dui_context_destroy(DuiNativeContext* context) {
+    if (context == nullptr) {
+        return;
+    }
+    ImGui::DestroyContext(context->imgui);
+    context->imgui = nullptr;
+    delete context;
+}
+
+void dui_context_set_current(DuiNativeContext* context) {
+    ImGui::SetCurrentContext(context == nullptr ? nullptr : context->imgui);
+}
+
+void dui_begin_frame(float width, float height, float delta_time, float scale) {
+    auto& io = ImGui::GetIO();
+    io.DisplaySize = ImVec2(width, height);
+    io.DisplayFramebufferScale = ImVec2(scale, scale);
+    io.DeltaTime = delta_time > 0.0F ? delta_time : 1.0F / 60.0F;
+    ImGui::NewFrame();
+}
+
+void dui_end_frame() {
+    ImGui::Render();
+}
+
+void dui_input_mouse_position(float x, float y) {
+    ImGui::GetIO().AddMousePosEvent(x, y);
+}
+
+void dui_input_mouse_button(int32_t button, uint8_t down) {
+    ImGui::GetIO().AddMouseButtonEvent(button, down != 0);
+}
+
+void dui_input_mouse_wheel(float horizontal, float vertical) {
+    ImGui::GetIO().AddMouseWheelEvent(horizontal, vertical);
+}
+
+void dui_input_key(int32_t imgui_key, uint8_t down) {
+    ImGui::GetIO().AddKeyEvent(static_cast<ImGuiKey>(imgui_key), down != 0);
+}
+
+void dui_input_text_utf8(const char* text) {
+    if (text != nullptr) {
+        ImGui::GetIO().AddInputCharactersUTF8(text);
+    }
+}
+
+uint8_t dui_wants_capture_mouse() {
+    return ImGui::GetIO().WantCaptureMouse ? 1 : 0;
+}
+
+uint8_t dui_wants_capture_keyboard() {
+    return ImGui::GetIO().WantCaptureKeyboard ? 1 : 0;
+}
+
+uint8_t dui_surface_begin(const char* stable_id, float x, float y, float width, float height) {
+    ImGui::SetNextWindowPos(ImVec2(x, y));
+    ImGui::SetNextWindowSize(ImVec2(width, height));
+    constexpr auto flags =
+        ImGuiWindowFlags_NoDecoration |
+        ImGuiWindowFlags_NoMove |
+        ImGuiWindowFlags_NoSavedSettings |
+        ImGuiWindowFlags_NoBringToFrontOnFocus |
+        ImGuiWindowFlags_NoBackground;
+    return ImGui::Begin(stable_id == nullptr ? "##DuiNative" : stable_id, nullptr, flags) ? 1 : 0;
+}
+
+void dui_surface_end() {
+    ImGui::End();
+}
+
+void dui_set_cursor(float x, float y) {
+    ImGui::SetCursorScreenPos(ImVec2(x, y));
+}
+
+void dui_push_id(int32_t id) {
+    ImGui::PushID(id);
+}
+
+void dui_pop_id() {
+    ImGui::PopID();
+}
+
+uint8_t dui_invisible_button(const char* stable_id, float width, float height) {
+    return ImGui::InvisibleButton(stable_id, ImVec2(width, height)) ? 1 : 0;
+}
+
+uint8_t dui_item_hovered() {
+    return ImGui::IsItemHovered() ? 1 : 0;
+}
+
+uint8_t dui_item_active() {
+    return ImGui::IsItemActive() ? 1 : 0;
+}
+
+void dui_text_size(const char* text, float* width, float* height) {
+    const auto size = ImGui::CalcTextSize(text == nullptr ? "" : text);
+    if (width != nullptr) *width = size.x;
+    if (height != nullptr) *height = size.y;
+}
+
+void dui_draw_push_clip(float x1, float y1, float x2, float y2) {
+    ImGui::GetWindowDrawList()->PushClipRect(ImVec2(x1, y1), ImVec2(x2, y2), true);
+}
+
+void dui_draw_pop_clip() {
+    ImGui::GetWindowDrawList()->PopClipRect();
+}
+
+void dui_draw_rect_filled(
+    float x1, float y1, float x2, float y2, uint32_t color, float rounding) {
+    ImGui::GetWindowDrawList()->AddRectFilled(
+        ImVec2(x1, y1), ImVec2(x2, y2), color, rounding);
+}
+
+void dui_draw_rect(
+    float x1, float y1, float x2, float y2, uint32_t color, float rounding, float thickness) {
+    ImGui::GetWindowDrawList()->AddRect(
+        ImVec2(x1, y1), ImVec2(x2, y2), color, rounding, thickness, ImDrawFlags_None);
+}
+
+void dui_draw_line(
+    float x1, float y1, float x2, float y2, uint32_t color, float thickness) {
+    ImGui::GetWindowDrawList()->AddLine(ImVec2(x1, y1), ImVec2(x2, y2), color, thickness);
+}
+
+void dui_draw_text(float x, float y, uint32_t color, const char* text) {
+    ImGui::GetWindowDrawList()->AddText(ImVec2(x, y), color, text == nullptr ? "" : text);
+}
+
+uint8_t dui_slider_float(
+    const char* stable_id,
+    float x,
+    float y,
+    float width,
+    float minimum,
+    float maximum,
+    float* value) {
+    if (value == nullptr) return 0;
+    ImGui::SetCursorScreenPos(ImVec2(x, y));
+    ImGui::SetNextItemWidth(width);
+    return ImGui::SliderFloat(stable_id, value, minimum, maximum, "%.3f") ? 1 : 0;
+}
+
+const uint8_t* dui_font_atlas_rgba32(int32_t* width, int32_t* height, int32_t* bytes_per_pixel) {
+    unsigned char* pixels = nullptr;
+    ImGui::GetIO().Fonts->GetTexDataAsRGBA32(&pixels, width, height, bytes_per_pixel);
+    return pixels;
+}
+
+void dui_font_atlas_set_texture(uint64_t texture_id) {
+    ImGui::GetIO().Fonts->SetTexID(static_cast<ImTextureID>(texture_id));
+}
+
+uint8_t dui_font_load_file(const char* path, float size_pixels, uint8_t chinese_full) {
+    if (path == nullptr || path[0] == '\0' || size_pixels <= 0.0F) return 0;
+    auto& io = ImGui::GetIO();
+    io.Fonts->Clear();
+    const ImWchar* ranges = chinese_full != 0 ? io.Fonts->GetGlyphRangesChineseFull() : nullptr;
+    ImFont* font = io.Fonts->AddFontFromFileTTF(path, size_pixels, nullptr, ranges);
+    if (font == nullptr) {
+        io.Fonts->AddFontDefault();
+        return 0;
+    }
+    io.FontDefault = font;
+    return 1;
+}
+
+int32_t dui_draw_list_count() {
+    auto* data = draw_data();
+    return data == nullptr ? 0 : data->CmdListsCount;
+}
+
+const DuiNativeDrawVert* dui_draw_vertices(int32_t list, int32_t* count) {
+    auto* value = draw_list(list);
+    if (value == nullptr) {
+        if (count != nullptr) *count = 0;
+        return nullptr;
+    }
+    if (count != nullptr) *count = value->VtxBuffer.Size;
+    static_assert(sizeof(DuiNativeDrawVert) == sizeof(ImDrawVert));
+    return reinterpret_cast<const DuiNativeDrawVert*>(value->VtxBuffer.Data);
+}
+
+const void* dui_draw_indices(int32_t list, int32_t* count, int32_t* index_size) {
+    auto* value = draw_list(list);
+    if (value == nullptr) {
+        if (count != nullptr) *count = 0;
+        if (index_size != nullptr) *index_size = static_cast<int32_t>(sizeof(ImDrawIdx));
+        return nullptr;
+    }
+    if (count != nullptr) *count = value->IdxBuffer.Size;
+    if (index_size != nullptr) *index_size = static_cast<int32_t>(sizeof(ImDrawIdx));
+    return value->IdxBuffer.Data;
+}
+
+int32_t dui_draw_command_count(int32_t list) {
+    auto* value = draw_list(list);
+    return value == nullptr ? 0 : value->CmdBuffer.Size;
+}
+
+uint8_t dui_draw_command(int32_t list, int32_t command, DuiNativeDrawCommand* output) {
+    auto* value = draw_list(list);
+    if (value == nullptr || output == nullptr || command < 0 || command >= value->CmdBuffer.Size) {
+        return 0;
+    }
+    const auto& source = value->CmdBuffer[command];
+    output->clip_x = source.ClipRect.x;
+    output->clip_y = source.ClipRect.y;
+    output->clip_z = source.ClipRect.z;
+    output->clip_w = source.ClipRect.w;
+    output->texture_id = static_cast<uint64_t>(source.GetTexID());
+    output->element_count = source.ElemCount;
+    output->index_offset = source.IdxOffset;
+    output->vertex_offset = source.VtxOffset;
+    output->has_user_callback = source.UserCallback == nullptr ? 0 : 1;
+    return 1;
+}
+
+DuiLayoutNode* dui_layout_node_create() {
+    auto* node = new (std::nothrow) DuiLayoutNode{};
+    if (node != nullptr) {
+        node->yoga = YGNodeNew();
+    }
+    return node;
+}
+
+void dui_layout_node_destroy(DuiLayoutNode* node) {
+    if (node != nullptr) {
+        YGNodeFree(node->yoga);
+        delete node;
+    }
+}
+
+void dui_layout_node_insert_child(DuiLayoutNode* node, DuiLayoutNode* child, size_t index) {
+    if (node != nullptr && child != nullptr) YGNodeInsertChild(node->yoga, child->yoga, index);
+}
+
+void dui_layout_node_remove_child(DuiLayoutNode* node, DuiLayoutNode* child) {
+    if (node != nullptr && child != nullptr) YGNodeRemoveChild(node->yoga, child->yoga);
+}
+
+void dui_layout_set_width(DuiLayoutNode* node, float value) {
+    if (node != nullptr) YGNodeStyleSetWidth(node->yoga, value);
+}
+
+void dui_layout_set_height(DuiLayoutNode* node, float value) {
+    if (node != nullptr) YGNodeStyleSetHeight(node->yoga, value);
+}
+
+void dui_layout_set_width_percent(DuiLayoutNode* node, float value) {
+    if (node != nullptr) YGNodeStyleSetWidthPercent(node->yoga, value);
+}
+
+void dui_layout_set_height_percent(DuiLayoutNode* node, float value) {
+    if (node != nullptr) YGNodeStyleSetHeightPercent(node->yoga, value);
+}
+
+void dui_layout_set_flex_direction(DuiLayoutNode* node, int32_t direction) {
+    if (node != nullptr) {
+        YGNodeStyleSetFlexDirection(node->yoga, static_cast<YGFlexDirection>(direction));
+    }
+}
+
+void dui_layout_set_flex_grow(DuiLayoutNode* node, float value) {
+    if (node != nullptr) YGNodeStyleSetFlexGrow(node->yoga, value);
+}
+
+void dui_layout_set_align_items(DuiLayoutNode* node, int32_t value) {
+    if (node != nullptr) YGNodeStyleSetAlignItems(node->yoga, static_cast<YGAlign>(value));
+}
+
+void dui_layout_set_justify_content(DuiLayoutNode* node, int32_t value) {
+    if (node != nullptr) YGNodeStyleSetJustifyContent(node->yoga, static_cast<YGJustify>(value));
+}
+
+void dui_layout_set_gap(DuiLayoutNode* node, float value) {
+    if (node != nullptr) YGNodeStyleSetGap(node->yoga, YGGutterAll, value);
+}
+
+void dui_layout_set_padding(DuiLayoutNode* node, int32_t edge, float value) {
+    if (node != nullptr) YGNodeStyleSetPadding(node->yoga, yoga_edge(edge), value);
+}
+
+void dui_layout_set_margin(DuiLayoutNode* node, int32_t edge, float value) {
+    if (node != nullptr) YGNodeStyleSetMargin(node->yoga, yoga_edge(edge), value);
+}
+
+void dui_layout_calculate(
+    DuiLayoutNode* node,
+    float available_width,
+    float available_height,
+    DuiLayoutDirection direction) {
+    if (node != nullptr) {
+        YGNodeCalculateLayout(
+            node->yoga,
+            available_width,
+            available_height,
+            direction == DUI_LAYOUT_RIGHT_TO_LEFT ? YGDirectionRTL : YGDirectionLTR);
+    }
+}
+
+float dui_layout_left(const DuiLayoutNode* node) {
+    return node == nullptr ? 0.0F : YGNodeLayoutGetLeft(node->yoga);
+}
+
+float dui_layout_top(const DuiLayoutNode* node) {
+    return node == nullptr ? 0.0F : YGNodeLayoutGetTop(node->yoga);
+}
+
+float dui_layout_width(const DuiLayoutNode* node) {
+    return node == nullptr ? 0.0F : YGNodeLayoutGetWidth(node->yoga);
+}
+
+float dui_layout_height(const DuiLayoutNode* node) {
+    return node == nullptr ? 0.0F : YGNodeLayoutGetHeight(node->yoga);
+}
+
+uint8_t dui_layout_had_overflow(const DuiLayoutNode* node) {
+    return node != nullptr && YGNodeLayoutGetHadOverflow(node->yoga) ? 1 : 0;
+}

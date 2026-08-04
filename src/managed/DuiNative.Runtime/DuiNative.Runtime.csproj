@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <Description>Allocation-conscious DUI node, binding and host runtime.</Description>
+    <PackageId>DuiNative.Runtime</PackageId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../DuiNative.Contracts/DuiNative.Contracts.csproj" />
+    <ProjectReference Include="../DuiNative.Binary/DuiNative.Binary.csproj" />
+  </ItemGroup>
+</Project>

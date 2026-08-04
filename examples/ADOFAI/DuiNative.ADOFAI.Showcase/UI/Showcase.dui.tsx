@@ -1,0 +1,156 @@
+import {
+  AppShell,
+  Button,
+  ColorPicker,
+  If,
+  Page,
+  SearchBar,
+  Section,
+  Sidebar,
+  Slider,
+  StatusBar,
+  Text,
+  Toggle,
+  css,
+  defineView,
+  type DuiColor,
+  type DuiCommand,
+} from "@duinative/native";
+
+interface ShowcaseModel {
+  readonly enabled: boolean;
+  readonly advanced: boolean;
+  readonly speed: number;
+  readonly blur: number;
+  readonly accentColor: DuiColor;
+  readonly status: string;
+}
+
+interface ShowcaseCommands {
+  readonly setEnabled: DuiCommand<readonly [value: boolean]>;
+  readonly setAdvanced: DuiCommand<readonly [value: boolean]>;
+  readonly setSpeed: DuiCommand<readonly [value: number]>;
+  readonly setBlur: DuiCommand<readonly [value: number]>;
+  readonly setAccentColor: DuiCommand<readonly [value: DuiColor]>;
+  readonly exportConfiguration: DuiCommand<readonly []>;
+}
+
+export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, local }) => {
+  const search = local.string("search", "");
+
+  return (
+    <AppShell
+      class="glass-shell"
+      backdrop={{ blur: 18, saturation: 0.82, tint: "#071116E8", quality: "medium" }}
+    >
+      <Sidebar title="DuiNative" active="showcase">
+        <SearchBar
+          label="搜索..."
+          value={search.value}
+          onChange={search.set}
+        />
+        <Section title="Tools">
+          <Text value="概览" />
+          <Text value="视觉" />
+          <Text value="游戏 UI" />
+        </Section>
+        <Section title="Showcase">
+          <Text value="当前页面" color="#63E6C2" />
+          <Text value="组件状态" />
+        </Section>
+        <Section title="设置">
+          <Text value="窗口" />
+          <Text value="字体与语言" />
+          <Text value="开发者工具" />
+        </Section>
+      </Sidebar>
+
+      <Page title="DuiNative Showcase" subtitle="ADOFAI / Unity Mono / Native DUI">
+        <Section title="运行状态">
+          <Toggle
+            label="启用演示功能"
+            checked={model.enabled}
+            onChange={command.setEnabled}
+          />
+          <Text value={model.status} />
+        </Section>
+
+        <Section title="实时参数" collapsible>
+          <Slider
+            label="飞行速度"
+            min={100}
+            max={1200}
+            value={model.speed}
+            onChange={command.setSpeed}
+          />
+          <Slider
+            label="背景模糊"
+            min={0}
+            max={32}
+            value={model.blur}
+            onChange={command.setBlur}
+          />
+          <Toggle
+            label="显示高级设置"
+            checked={model.advanced}
+            onChange={command.setAdvanced}
+          />
+          <If when={model.advanced}>
+            <ColorPicker
+              label="主题强调色"
+              value={model.accentColor}
+              onChange={command.setAccentColor}
+            />
+          </If>
+        </Section>
+
+        <Section title="配置与调试">
+          <Button text="导出演示配置" onClick={command.exportConfiguration} />
+          <Text value="F8 打开或关闭界面；游戏中不运行 JavaScript。" />
+        </Section>
+
+        <StatusBar>
+          <Text value="DuiNative 0.1.0-dev" />
+        </StatusBar>
+      </Page>
+    </AppShell>
+  );
+});
+
+export const style = css`
+  .glass-shell {
+    --accent: #63e6c2;
+    background-color: rgba(7, 14, 18, 0.92);
+    color: #e7f1ef;
+    gap: 14px;
+    padding: 18px;
+  }
+
+  Sidebar {
+    width: 310px;
+    background-color: rgba(9, 20, 24, 0.92);
+    border: 1px solid rgba(99, 230, 194, 0.16);
+    border-radius: 9px;
+    padding: 14px;
+  }
+
+  Page {
+    background-color: rgba(9, 20, 24, 0.88);
+    border: 1px solid rgba(99, 230, 194, 0.14);
+    border-radius: 9px;
+    padding: 18px;
+  }
+
+  Section {
+    background-color: rgba(15, 31, 34, 0.86);
+    border: 1px solid rgba(99, 230, 194, 0.12);
+    border-radius: 8px;
+    padding: 12px;
+    gap: 8px;
+    transition: border-color 120ms ease;
+  }
+
+  Section:hover {
+    border-color: rgba(99, 230, 194, 0.45);
+  }
+`;

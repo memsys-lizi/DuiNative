@@ -1,0 +1,212 @@
+using System;
+using System.Runtime.InteropServices;
+
+namespace DuiNative.Native;
+
+internal static class NativeMethods
+{
+    internal const string Library = "duinative_native_v1";
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern uint dui_native_abi_version();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern IntPtr dui_native_imgui_version();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern IntPtr dui_context_create();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_context_destroy(IntPtr context);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_context_set_current(IntPtr context);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_begin_frame(float width, float height, float deltaTime, float scale);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_end_frame();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_input_mouse_position(float x, float y);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_input_mouse_button(int button, byte down);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_input_mouse_wheel(float horizontal, float vertical);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_input_key(int key, byte down);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_input_text_utf8(IntPtr text);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_wants_capture_mouse();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_wants_capture_keyboard();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_surface_begin(IntPtr stableId, float x, float y, float width, float height);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_surface_end();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_set_cursor(float x, float y);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_push_id(int id);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_pop_id();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_invisible_button(IntPtr stableId, float width, float height);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_item_hovered();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_item_active();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_draw_rect_filled(
+        float x1, float y1, float x2, float y2, uint color, float rounding);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_draw_rect(
+        float x1, float y1, float x2, float y2, uint color, float rounding, float thickness);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_draw_line(
+        float x1, float y1, float x2, float y2, uint color, float thickness);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_draw_text(float x, float y, uint color, IntPtr text);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_slider_float(
+        IntPtr stableId,
+        float x,
+        float y,
+        float width,
+        float minimum,
+        float maximum,
+        ref float value);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern IntPtr dui_font_atlas_rgba32(out int width, out int height, out int bytesPerPixel);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_font_atlas_set_texture(ulong textureId);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_font_load_file(IntPtr path, float sizePixels, byte chineseFull);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int dui_draw_list_count();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern IntPtr dui_draw_vertices(int list, out int count);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern IntPtr dui_draw_indices(int list, out int count, out int indexSize);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int dui_draw_command_count(int list);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_draw_command(int list, int command, out DuiNativeDrawCommand output);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern IntPtr dui_layout_node_create();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_node_destroy(IntPtr node);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_node_insert_child(IntPtr node, IntPtr child, UIntPtr index);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_node_remove_child(IntPtr node, IntPtr child);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_set_width(IntPtr node, float value);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_set_height(IntPtr node, float value);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_set_width_percent(IntPtr node, float value);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_set_height_percent(IntPtr node, float value);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_set_flex_direction(IntPtr node, int direction);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_set_flex_grow(IntPtr node, float value);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_set_align_items(IntPtr node, int value);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_set_justify_content(IntPtr node, int value);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_set_gap(IntPtr node, float value);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_set_padding(IntPtr node, int edge, float value);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_set_margin(IntPtr node, int edge, float value);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_calculate(
+        IntPtr node, float availableWidth, float availableHeight, int direction);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern float dui_layout_left(IntPtr node);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern float dui_layout_top(IntPtr node);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern float dui_layout_width(IntPtr node);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern float dui_layout_height(IntPtr node);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_layout_had_overflow(IntPtr node);
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct DuiNativeDrawVertex
+{
+    public float PositionX;
+    public float PositionY;
+    public float UvX;
+    public float UvY;
+    public uint Color;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct DuiNativeDrawCommand
+{
+    public float ClipX;
+    public float ClipY;
+    public float ClipZ;
+    public float ClipW;
+    public ulong TextureId;
+    public uint ElementCount;
+    public uint IndexOffset;
+    public uint VertexOffset;
+    public byte HasUserCallback;
+}

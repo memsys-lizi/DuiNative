@@ -1,0 +1,23 @@
+{
+  "name": "duinative-workspace",
+  "private": true,
+  "version": "0.1.0-dev",
+  "packageManager": "pnpm@11.20.0",
+  "engines": {
+    "node": ">=24.18.0"
+  },
+  "devDependencies": {
+    "@duinative/native": "workspace:*",
+    "typescript": "npm:@typescript/typescript6@6.0.2"
+  },
+  "scripts": {
+    "postinstall": "node eng/prepare-vscode-typescript.mjs",
+    "build": "pnpm -r --workspace-concurrency=4 build",
+    "check": "pnpm -r check",
+    "test": "pnpm -r --workspace-concurrency=4 test",
+    "test:portable": "node eng/test-portable-project.mjs",
+    "check:docs": "node eng/check-doc-links.mjs",
+    "generate-sbom": "node eng/generate-sbom.mjs",
+    "clean": "pnpm -r clean"
+  }
+}

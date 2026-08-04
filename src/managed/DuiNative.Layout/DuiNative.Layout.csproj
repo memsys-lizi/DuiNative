@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <Description>Yoga-backed layout adapter for DuiNative UI nodes.</Description>
+    <PackageId>DuiNative.Layout</PackageId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../DuiNative.Native/DuiNative.Native.csproj" />
+    <ProjectReference Include="../DuiNative.Runtime/DuiNative.Runtime.csproj" />
+  </ItemGroup>
+</Project>

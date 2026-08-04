@@ -1,0 +1,35 @@
+<Project>
+  <Target
+    Name="CompileDuiViews"
+    BeforeTargets="BeforeCompile"
+    Inputs="@(DuiView);@(DuiStyle);@(DuiAsset);$(DuiProjectDirectory)\dui.config.json"
+    Outputs="$(DuiOutputDirectory)\.build.stamp">
+    <MakeDir Directories="$(DuiOutputDirectory)" />
+    <Exec
+      WorkingDirectory="$(DuiProjectDirectory)"
+      Command="$(DuiCompilerCommand) build"
+      ConsoleToMSBuild="true"
+      StandardOutputImportance="High" />
+    <Touch Files="$(DuiOutputDirectory)\.build.stamp" AlwaysCreate="true" />
+  </Target>
+
+  <Target Name="PackDuiViews" AfterTargets="CompileDuiViews" Condition="'$(DuiPackMode)' == 'Embedded'">
+    <Exec
+      WorkingDirectory="$(DuiProjectDirectory)"
+      Command="$(DuiCompilerCommand) pack &quot;$(DuiOutputDirectory)\$(AssemblyName).duipack&quot;"
+      ConsoleToMSBuild="true" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(DuiOutputDirectory)\$(AssemblyName).duipack" LogicalName="$(AssemblyName).duipack" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CopyLooseDuiViews" AfterTargets="Build" Condition="'$(DuiPackMode)' == 'Loose'">
+    <ItemGroup>
+      <_DuiLooseFiles Include="$(DuiOutputDirectory)\**\*.duib" />
+    </ItemGroup>
+    <Copy
+      SourceFiles="@(_DuiLooseFiles)"
+      DestinationFiles="@(_DuiLooseFiles->'$(OutDir)UI\%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true" />
+  </Target>
+</Project>

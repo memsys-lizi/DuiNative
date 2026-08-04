@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <DuiProjectDirectory Condition="'$(DuiProjectDirectory)' == ''">$(MSBuildProjectDirectory)</DuiProjectDirectory>
+    <DuiOutputDirectory Condition="'$(DuiOutputDirectory)' == ''">$(BaseIntermediateOutputPath)dui</DuiOutputDirectory>
+    <DuiCompilerCommand Condition="'$(DuiCompilerCommand)' == ''">dui</DuiCompilerCommand>
+    <DuiPackMode Condition="'$(DuiPackMode)' == '' And '$(Configuration)' == 'Release'">Embedded</DuiPackMode>
+    <DuiPackMode Condition="'$(DuiPackMode)' == ''">Loose</DuiPackMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <DuiView Include="$(DuiProjectDirectory)\UI\**\*.dui.tsx" />
+    <DuiStyle Include="$(DuiProjectDirectory)\UI\**\*.dui.css" />
+    <DuiAsset Include="$(DuiProjectDirectory)\Assets\**\*" />
+  </ItemGroup>
+</Project>

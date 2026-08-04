@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <ADOFAIGameExe>C:\Path\To\A Dance of Fire and Ice\A Dance of Fire and Ice.exe</ADOFAIGameExe>
+    <DuiUnityTargetFramework>netstandard2.1</DuiUnityTargetFramework>
+    <DeployMod>false</DeployMod>
+    <AutoLaunchGame>false</AutoLaunchGame>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,239 @@
+export type DuiColor = string | Readonly<{ r: number; g: number; b: number; a?: number }>;
+export type DuiLength = number | `${number}%` | "auto";
+export type DuiDisplay = "flex" | "none";
+export type DuiDirection = "row" | "column";
+export type DuiAlign = "start" | "center" | "end" | "stretch";
+
+export interface DuiCommand<TArgs extends readonly unknown[] = readonly unknown[]> {
+  readonly pending: boolean;
+  readonly canExecute: boolean;
+  readonly progress?: number;
+  readonly error?: Readonly<{ message: string }> | null;
+  (...args: TArgs): void;
+  with(...args: TArgs): DuiCommand<readonly []>;
+  cancel?(): void;
+}
+
+export interface DuiLocalValue<T> {
+  readonly value: T;
+  readonly set: DuiCommand<readonly [value: T]>;
+}
+
+export interface DuiLocalStore {
+  boolean(key: string, initial: boolean): DuiLocalValue<boolean>;
+  string(key: string, initial: string): DuiLocalValue<string>;
+  number(key: string, initial: number): DuiLocalValue<number>;
+}
+
+export interface DuiViewContext<TModel, TCommands = Record<string, DuiCommand>> {
+  readonly model: Readonly<TModel>;
+  readonly command: Readonly<TCommands>;
+  readonly local: DuiLocalStore;
+}
+
+export interface DuiComponentContext<TProps> {
+  readonly props: Readonly<TProps>;
+}
+
+export type DuiElement = Readonly<{ readonly __duiElement: unique symbol }>;
+export type DuiChild = DuiElement | string | number | boolean | null | undefined;
+export type DuiComponent<TProps = Record<string, unknown>> = (props: TProps) => DuiElement;
+
+export interface DuiViewDefinition<TModel, TCommands> {
+  readonly __model?: TModel;
+  readonly __commands?: TCommands;
+}
+
+export function defineView<TModel, TCommands = Record<string, DuiCommand>>(
+  factory: (context: DuiViewContext<TModel, TCommands>) => DuiElement,
+): DuiViewDefinition<TModel, TCommands> {
+  return marker(factory) as DuiViewDefinition<TModel, TCommands>;
+}
+
+export function defineComponent<TProps>(
+  factory: (context: DuiComponentContext<TProps>) => DuiElement,
+): DuiComponent<TProps> {
+  return marker(factory) as DuiComponent<TProps>;
+}
+
+export function css(strings: TemplateStringsArray, ...values: readonly never[]): string {
+  void values;
+  return strings.join("");
+}
+
+interface CommonProps {
+  id?: string;
+  class?: string;
+  key?: string | number;
+  visible?: boolean;
+  display?: DuiDisplay;
+  disabled?: boolean;
+  width?: DuiLength;
+  height?: DuiLength;
+  children?: DuiChild | readonly DuiChild[];
+}
+
+interface TextProps extends CommonProps {
+  value?: string | number;
+  text?: string | number;
+  color?: DuiColor;
+}
+
+interface ContainerProps extends CommonProps {
+  direction?: DuiDirection;
+  gap?: number;
+  align?: DuiAlign;
+}
+
+interface ValueProps<T> extends CommonProps {
+  label?: string;
+  value: T;
+  onChange?: DuiCommand<readonly [value: T]>;
+}
+
+interface ToggleProps extends CommonProps {
+  label?: string;
+  value?: boolean;
+  checked?: boolean;
+  onChange?: DuiCommand<readonly [value: boolean]>;
+}
+
+interface ButtonProps extends CommonProps {
+  text: string;
+  onClick?: DuiCommand<readonly []>;
+  loading?: boolean;
+}
+
+interface ShellProps extends ContainerProps {
+  backdrop?: Readonly<{
+    blur?: number;
+    saturation?: number;
+    tint?: DuiColor;
+    quality?: "off" | "low" | "medium" | "high";
+  }>;
+}
+
+interface PageProps extends ContainerProps {
+  title: string;
+  subtitle?: string;
+}
+
+interface SectionProps extends ContainerProps {
+  title?: string;
+  collapsible?: boolean;
+  open?: boolean;
+}
+
+interface SidebarProps extends ContainerProps {
+  title?: string;
+  active?: string;
+}
+
+interface SelectProps extends ValueProps<string | number> {
+  options?: readonly Readonly<{ label: string; value: string | number }>[];
+}
+
+interface SliderProps extends ValueProps<number> {
+  min?: number;
+  max?: number;
+  step?: number;
+}
+
+interface InputProps extends ValueProps<string> {
+  placeholder?: string;
+  error?: string | null;
+}
+
+type VirtualListProps<T> = Omit<CommonProps, "children"> & {
+  source: readonly T[];
+  key: keyof T & string;
+  estimatedRowHeight: number;
+  children: (item: T) => DuiElement;
+};
+
+export const AppShell = component<ShellProps>("AppShell");
+export const Backdrop = component<ShellProps>("Backdrop");
+export const Sidebar = component<SidebarProps>("Sidebar");
+export const Header = component<ContainerProps>("Header");
+export const SearchBar = component<InputProps>("SearchBar");
+export const Page = component<PageProps>("Page");
+export const NavigationGroup = component<SectionProps>("NavigationGroup");
+export const Breadcrumb = component<TextProps>("Breadcrumb");
+export const StatusBar = component<ContainerProps>("StatusBar");
+export const Section = component<SectionProps>("Section");
+export const Form = component<ContainerProps>("Form");
+export const FormRow = component<ContainerProps>("FormRow");
+export const Row = component<ContainerProps>("Row");
+export const Column = component<ContainerProps>("Column");
+export const Text = component<TextProps>("Text");
+export const Button = component<ButtonProps>("Button");
+export const Toggle = component<ToggleProps>("Toggle");
+export const Slider = component<SliderProps>("Slider");
+export const RangeSlider = component<ValueProps<readonly [number, number]>>("RangeSlider");
+export const NumberInput = component<ValueProps<number>>("NumberInput");
+export const TextInput = component<InputProps>("TextInput");
+export const Select = component<SelectProps>("Select");
+export const MultiSelect = component<ValueProps<readonly string[]>>("MultiSelect");
+export const ColorPicker = component<ValueProps<DuiColor>>("ColorPicker");
+export const KeyCapture = component<ValueProps<string>>("KeyCapture");
+export const FilePicker = component<ValueProps<string>>("FilePicker");
+export const Tooltip = component<TextProps>("Tooltip");
+export const Toast = component<TextProps>("Toast");
+export const Dialog = component<SectionProps>("Dialog");
+export const ContextMenu = component<ContainerProps>("ContextMenu");
+export const Progress = component<ValueProps<number>>("Progress");
+export const Spinner = component<CommonProps>("Spinner");
+export const EmptyState = component<TextProps>("EmptyState");
+export const ErrorText = component<TextProps>("ErrorText");
+export const Table = component<ContainerProps>("Table");
+export const Tree = component<ContainerProps>("Tree");
+export const Inspector = component<ContainerProps>("Inspector");
+export const LogViewer = component<CommonProps & { source: unknown }>("LogViewer");
+export const Plot = component<CommonProps & { source: unknown; window?: string }>("Plot");
+export const KeyViewer = component<CommonProps & { source: unknown }>("KeyViewer");
+export function VirtualList<T>(props: VirtualListProps<T>): DuiElement {
+  return marker(props) as DuiElement;
+}
+
+export const If = component<CommonProps & { when: boolean }>("If");
+export function For<T>(
+  props: Omit<CommonProps, "children"> & {
+    each: readonly T[];
+    key: keyof T & string;
+    children: (item: T) => DuiElement;
+  },
+): DuiElement {
+  return marker(props) as DuiElement;
+}
+export const Switch = component<CommonProps & { value: unknown }>("Switch");
+export const Case = component<CommonProps & { value?: unknown; default?: boolean }>("Case");
+
+export const format = Object.freeze({
+  number: (value: number, digits = 0): string => value.toFixed(digits),
+  percent: (value: number): string => `${Math.round(value * 100)}%`,
+  duration: (value: number): string => String(value),
+});
+
+export const math = Object.freeze({
+  clamp: (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value)),
+});
+
+export const i18n = Object.freeze({
+  text: (key: string): string => key,
+});
+
+export const asset = Object.freeze({
+  image: (path: string): string => path,
+  font: (path: string): string => path,
+});
+
+function component<TProps>(name: string): DuiComponent<TProps> {
+  return Object.assign(
+    (_props: TProps) => marker(name) as DuiElement,
+    { displayName: name },
+  );
+}
+
+function marker(value: unknown): unknown {
+  return Object.freeze({ __duiCompilerMarker: value });
+}

@@ -1,0 +1,7 @@
+{
+  "rootDir": "UI",
+  "outDir": "obj/dui",
+  "packId": "DuiNative.ADOFAI.Showcase",
+  "version": "0.1.0-dev",
+  "assetsDir": "Assets"
+}

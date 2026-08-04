@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <Description>Dear ImGui component renderer and advanced default theme for DuiNative.</Description>
+    <PackageId>DuiNative.Renderer.ImGui</PackageId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../DuiNative.Native/DuiNative.Native.csproj" />
+    <ProjectReference Include="../DuiNative.Runtime/DuiNative.Runtime.csproj" />
+  </ItemGroup>
+</Project>

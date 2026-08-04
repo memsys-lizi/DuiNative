@@ -1,0 +1,10 @@
+{
+  "node": "24.18.0",
+  "pnpm": "11.20.0",
+  "typescriptCompilerApi": "6.0.2",
+  "postcss": "8.5.25",
+  "dotnetSdk": "10.0.302",
+  "cmake": "4.1.0",
+  "ninja": "1.13.1",
+  "zigWindowsBootstrap": "0.13.0"
+}

@@ -1,0 +1,61 @@
+using DuiNative.Native;
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using Xunit;
+
+namespace DuiNative.Native.Tests;
+
+public sealed class NativeSmokeTests
+{
+    [Fact]
+    public void DearImGuiContextProducesDrawData()
+    {
+        using var context = new DuiNativeContext();
+        Assert.False(string.IsNullOrWhiteSpace(context.DearImGuiVersion));
+
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        {
+            var font = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "msyh.ttc");
+            if (File.Exists(font)) Assert.True(context.LoadFontFile(font, 17, true));
+        }
+
+        var atlas = context.GetFontAtlas();
+        Assert.True(atlas.Width > 0);
+        Assert.True(atlas.Height > 0);
+        Assert.Equal(4, atlas.BytesPerPixel);
+        context.SetFontTexture(1);
+
+        context.BeginFrame(800, 600, 1f / 60f, 1);
+        using var surfaceId = new DuiUtf8String("DuiNative.Native.Tests");
+        using var text = new DuiUtf8String("native smoke test");
+        context.BeginSurface(surfaceId, 0, 0, 800, 600);
+        context.DrawFilledRect(10, 10, 220, 60, 0xff332211, 8);
+        context.DrawText(20, 20, 0xffffffff, text);
+        context.EndSurface();
+        context.EndFrame();
+
+        Assert.True(context.DrawListCount > 0);
+        Assert.True(context.GetDrawList(0).VertexCount > 0);
+    }
+
+    [Fact]
+    public void YogaCalculatesNestedLayout()
+    {
+        using var root = new DuiLayoutNode();
+        using var child = new DuiLayoutNode();
+        root.SetWidth(800);
+        root.SetHeight(600);
+        root.SetFlexDirection(DuiFlexDirection.Row);
+        child.SetWidthPercent(50);
+        child.SetHeight(100);
+        root.InsertChild(child, 0);
+
+        root.Calculate(800, 600);
+
+        Assert.Equal(800, root.Width, 2);
+        Assert.Equal(600, root.Height, 2);
+        Assert.Equal(400, child.Width, 2);
+        Assert.Equal(100, child.Height, 2);
+    }
+}

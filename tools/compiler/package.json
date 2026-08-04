@@ -1,0 +1,36 @@
+{
+  "name": "@duinative/compiler",
+  "version": "0.1.0-dev",
+  "description": "Static TSX compiler and CLI for DuiNative",
+  "type": "module",
+  "bin": {
+    "dui": "./dist/src/cli.js",
+    "duic": "./dist/src/cli.js"
+  },
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "files": [
+    "dist/src"
+  ],
+  "scripts": {
+    "build": "tsc6 -p tsconfig.json",
+    "check": "tsc6 -p tsconfig.json --noEmit",
+    "test": "node --test dist/test/**/*.test.js",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "dependencies": {
+    "fflate": "0.8.2",
+    "postcss": "8.5.25",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "vscode-languageserver": "9.0.1",
+    "vscode-languageserver-textdocument": "1.0.12"
+  },
+  "peerDependencies": {
+    "@duinative/native": "0.1.0-dev"
+  },
+  "devDependencies": {
+    "@duinative/native": "workspace:*",
+    "@types/node": "24.10.13"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework Condition="'$(DuiUnityTargetFramework)' == ''">netstandard2.0</TargetFramework>
+    <TargetFramework Condition="'$(DuiUnityTargetFramework)' != ''">$(DuiUnityTargetFramework)</TargetFramework>
+    <Description>Unity Mono input, lifecycle and draw-data host for DuiNative.</Description>
+    <PackageId>DuiNative.Host.Unity</PackageId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../DuiNative.Binary/DuiNative.Binary.csproj" />
+    <ProjectReference Include="../DuiNative.Contracts/DuiNative.Contracts.csproj" />
+    <ProjectReference Include="../DuiNative.Runtime/DuiNative.Runtime.csproj" />
+    <ProjectReference Include="../DuiNative.Native/DuiNative.Native.csproj" />
+    <ProjectReference Include="../DuiNative.Layout/DuiNative.Layout.csproj" />
+    <ProjectReference Include="../DuiNative.Renderer.ImGui/DuiNative.Renderer.ImGui.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UnityManagedDir)' != '' And Exists('$(UnityManagedDir)\UnityEngine.CoreModule.dll')">
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(UnityManagedDir)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(UnityManagedDir)\UnityEngine.InputLegacyModule.dll" Private="false" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(UnityManagedDir)' == '' Or !Exists('$(UnityManagedDir)\UnityEngine.CoreModule.dll')">
+    <DefineConstants>$(DefineConstants);DUINATIVE_UNITY_STUBS</DefineConstants>
+  </PropertyGroup>
+</Project>

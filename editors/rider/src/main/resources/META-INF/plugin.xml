@@ -1,0 +1,15 @@
+<idea-plugin>
+  <id>dev.duinative.rider</id>
+  <name>DuiNative</name>
+  <vendor>memsys-lizi</vendor>
+  <description><![CDATA[
+    Adds DuiNative restricted-TSX diagnostics to Rider while Rider keeps handling
+    TypeScript types, navigation, completion, rename and refactoring.
+  ]]></description>
+  <depends>com.intellij.modules.rider</depends>
+  <depends>JavaScript</depends>
+  <depends>com.intellij.modules.lsp</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <platform.lsp.serverSupportProvider implementation="dev.duinative.rider.DuiNativeLspSupportProvider" />
+  </extensions>
+</idea-plugin>

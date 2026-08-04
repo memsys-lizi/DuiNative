@@ -1,0 +1,13 @@
+{
+  "cimgui": {
+    "repository": "https://github.com/cimgui/cimgui.git",
+    "ref": "docking_inter",
+    "commit": "fedb6d334a062705ec8f34ede1aff9409da406b1"
+  },
+  "yoga": {
+    "repository": "https://github.com/react/yoga.git",
+    "tag": "v3.2.1"
+  },
+  "abi": 1,
+  "library": "duinative_native_v1"
+}
