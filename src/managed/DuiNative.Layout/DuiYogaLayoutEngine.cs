@@ -11,17 +11,21 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
     private readonly Dictionary<int, DuiLayoutNode> _layoutNodes =
         new Dictionary<int, DuiLayoutNode>();
     private bool _treeBuilt;
+    private int _structureHash;
 
     public void Calculate(IReadOnlyList<UiNode> roots, float width, float height, float scale)
     {
-        if (!_treeBuilt)
+        var structureHash = CalculateStructureHash(roots);
+        if (!_treeBuilt || structureHash != _structureHash)
         {
+            ClearTree();
             foreach (var root in roots)
             {
                 BuildTree(root);
             }
 
             _treeBuilt = true;
+            _structureHash = structureHash;
         }
 
         foreach (var root in roots)
@@ -37,12 +41,38 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
 
     public void Dispose()
     {
+        ClearTree();
+    }
+
+    private void ClearTree()
+    {
         foreach (var layoutNode in _layoutNodes.Values)
         {
             layoutNode.Dispose();
         }
 
         _layoutNodes.Clear();
+        _treeBuilt = false;
+    }
+
+    private static int CalculateStructureHash(IReadOnlyList<UiNode> roots)
+    {
+        unchecked
+        {
+            var hash = 17;
+            foreach (var root in roots) AddStructureHash(root, ref hash);
+            return hash;
+        }
+    }
+
+    private static void AddStructureHash(UiNode node, ref int hash)
+    {
+        unchecked
+        {
+            hash = hash * 31 + node.Id;
+            hash = hash * 31 + node.Children.Count;
+            foreach (var child in node.Children) AddStructureHash(child, ref hash);
+        }
     }
 
     private void BuildTree(UiNode node)

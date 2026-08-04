@@ -2,9 +2,11 @@ import {
   AppShell,
   Button,
   ColorPicker,
+  For,
   If,
   Page,
   SearchBar,
+  Row,
   Section,
   Sidebar,
   Slider,
@@ -24,6 +26,11 @@ interface ShowcaseModel {
   readonly blur: number;
   readonly accentColor: DuiColor;
   readonly status: string;
+  readonly metrics: readonly Readonly<{
+    id: number;
+    name: string;
+    value: string;
+  }>[];
 }
 
 interface ShowcaseCommands {
@@ -107,6 +114,16 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
         <Section title="配置与调试">
           <Button text="导出演示配置" onClick={command.exportConfiguration} />
           <Text value="F8 打开或关闭界面；游戏中不运行 JavaScript。" />
+        </Section>
+
+        <Section title="原生动态列表">
+          <For each={model.metrics} key="id">
+            {(metric) => (
+              <Row>
+                <Text value={metric.name + ": " + metric.value} />
+              </Row>
+            )}
+          </For>
         </Section>
 
         <StatusBar>

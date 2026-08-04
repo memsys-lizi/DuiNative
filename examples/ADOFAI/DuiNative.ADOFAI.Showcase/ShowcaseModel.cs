@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using DuiNative.Contracts;
 
 namespace DuiNative.ADOFAI.Showcase;
@@ -15,6 +14,10 @@ public sealed class ShowcaseModel
         Blur = new DuiSignal<float>(18);
         AccentColor = new DuiSignal<string>("#63E6C2");
         Status = new DuiSignal<string>("DuiNative 已连接到 ADOFAI");
+        Metrics = new DuiList<ShowcaseMetric>();
+        Metrics.Add(new ShowcaseMetric(1, "运行时", "C# / Yoga / Dear ImGui"));
+        Metrics.Add(new ShowcaseMetric(2, "脚本引擎", "玩家端无 JavaScript"));
+        Metrics.Add(new ShowcaseMetric(3, "列表更新", "按稳定 id 复用节点"));
     }
 
     [DuiValue] public DuiSignal<bool> Enabled { get; }
@@ -23,6 +26,7 @@ public sealed class ShowcaseModel
     [DuiValue] public DuiSignal<float> Blur { get; }
     [DuiValue] public DuiSignal<string> AccentColor { get; }
     [DuiValue] public DuiSignal<string> Status { get; }
+    [DuiValue] public DuiList<ShowcaseMetric> Metrics { get; }
 
     [DuiCommand]
     public void SetEnabled(bool value)
@@ -60,4 +64,18 @@ public sealed class ShowcaseModel
     {
         Status.Value = "演示配置已经导出";
     }
+}
+
+public sealed class ShowcaseMetric
+{
+    public ShowcaseMetric(int id, string name, string value)
+    {
+        Id = id;
+        Name = name;
+        Value = value;
+    }
+
+    [DuiValue] public int Id { get; }
+    [DuiValue] public string Name { get; }
+    [DuiValue] public string Value { get; }
 }

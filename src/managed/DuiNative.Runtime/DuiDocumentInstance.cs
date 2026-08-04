@@ -9,56 +9,77 @@ public sealed class DuiDocumentInstance : IDisposable
 {
     private readonly DuiDocument _document;
     private readonly IDuiModelAdapter _model;
-    private readonly Binding[] _bindings;
-    private readonly Dictionary<string, List<int>> _dependencyBindings =
-        new Dictionary<string, List<int>>(StringComparer.Ordinal);
+    private readonly List<UiNode> _nodes = new List<UiNode>();
+    private readonly List<Binding> _bindings = new List<Binding>();
+    private readonly Dictionary<string, List<Binding>> _dependencyBindings =
+        new Dictionary<string, List<Binding>>(StringComparer.Ordinal);
+    private readonly Dictionary<int, RepeatState> _repeaters = new Dictionary<int, RepeatState>();
     private readonly DuiExpressionVm _vm;
-    private readonly bool[] _dirtyBindings;
+    private int _nextDynamicNodeId;
 
     public DuiDocumentInstance(DuiDocument document, IDuiModelAdapter model)
     {
         _document = document ?? throw new ArgumentNullException(nameof(document));
         _model = model ?? throw new ArgumentNullException(nameof(model));
         LocalState = new DuiLocalStateStore(document.LocalStates);
-        Nodes = CreateNodes(document.Nodes);
-        Roots = CreateRoots(document.Roots, Nodes);
-        _bindings = CreateBindings(document, Nodes);
-        DuiStyleResolver.Apply(document.Styles, Nodes);
-        _dirtyBindings = new bool[_bindings.Length];
-        for (var index = 0; index < _dirtyBindings.Length; index++)
+
+        var prototypes = CreatePrototypeNodes(document.Nodes);
+        foreach (var definition in document.Nodes)
         {
-            _dirtyBindings[index] = true;
+            if (definition.TemplateScope == null)
+            {
+                _nodes.Add(prototypes[definition.Id]);
+            }
         }
+
+        Roots = CreateRoots(document.Roots, prototypes);
+        CreateStaticBindings(document, prototypes);
+        CreateRepeaters(document, prototypes);
+        DuiStyleResolver.Apply(document.Styles, _nodes);
+        _nextDynamicNodeId = document.Nodes.Count;
+
         var maximumProgram = 1;
-        foreach (var binding in _bindings)
+        foreach (var node in document.Nodes)
         {
-            maximumProgram = Math.Max(maximumProgram, binding.Value.Program.Length);
+            foreach (var property in node.Properties)
+            {
+                maximumProgram = Math.Max(maximumProgram, property.Value.Program.Length);
+            }
         }
 
         _vm = new DuiExpressionVm(maximumProgram);
-        IndexDependencies();
         _model.DuiValueChanged += OnValueChanged;
         LocalState.Changed += OnValueChanged;
     }
 
-    public IReadOnlyList<UiNode> Nodes { get; }
+    public IReadOnlyList<UiNode> Nodes => _nodes;
     public IReadOnlyList<UiNode> Roots { get; }
     public DuiLocalStateStore LocalState { get; }
+    public int StructureVersion { get; private set; }
+    internal event Action<int>? NodeRemoved;
 
     public int UpdateBindings()
     {
         var changed = 0;
-        for (var index = 0; index < _bindings.Length; index++)
+        for (var index = 0; index < _bindings.Count; index++)
         {
-            if (!_dirtyBindings[index])
+            var binding = _bindings[index];
+            if (!binding.Active || !binding.Dirty)
             {
                 continue;
             }
 
-            _dirtyBindings[index] = false;
-            var binding = _bindings[index];
-            var value = _vm.Evaluate(binding.Value.Program, _model, LocalState);
-            if (binding.Node.SetProperty(binding.Name, value))
+            binding.Dirty = false;
+            var value = _vm.Evaluate(binding.Value.Program, _model, LocalState, binding.Scope);
+            var propertyChanged = binding.Node.SetProperty(binding.Name, value);
+            if (propertyChanged)
+            {
+                changed++;
+            }
+
+            if ((binding.Name == "each" || binding.Name == "source") &&
+                _repeaters.TryGetValue(binding.Node.Id, out var repeater) &&
+                ReconcileRepeater(repeater, value as IDuiListSource))
             {
                 changed++;
             }
@@ -89,56 +110,285 @@ public sealed class DuiDocumentInstance : IDisposable
     {
         _model.DuiValueChanged -= OnValueChanged;
         LocalState.Changed -= OnValueChanged;
+        foreach (var repeater in _repeaters.Values)
+        {
+            if (repeater.Source != null) repeater.Source.Changed -= repeater.SourceChanged;
+        }
     }
 
     private void OnValueChanged(string path)
     {
-        if (_dependencyBindings.TryGetValue(path, out var indices))
+        if (_dependencyBindings.TryGetValue(path, out var bindings))
         {
-            foreach (var index in indices)
+            foreach (var binding in bindings)
             {
-                _dirtyBindings[index] = true;
+                if (binding.Active) binding.Dirty = true;
             }
         }
     }
 
-    private void IndexDependencies()
+    private bool ReconcileRepeater(RepeatState repeater, IDuiListSource? source)
     {
-        for (var index = 0; index < _bindings.Length; index++)
+        if (source == null)
         {
-            foreach (var dependency in _bindings[index].Value.Dependencies)
-            {
-                if (!_dependencyBindings.TryGetValue(dependency, out var indices))
-                {
-                    indices = new List<int>();
-                    _dependencyBindings.Add(dependency, indices);
-                }
+            if (repeater.Items.Count == 0) return false;
+            foreach (var item in repeater.Items) RemoveRepeatItem(item);
+            repeater.Items.Clear();
+            repeater.ByKey.Clear();
+            repeater.Node.Children = Array.Empty<UiNode>();
+            if (repeater.Source != null) repeater.Source.Changed -= repeater.SourceChanged;
+            repeater.Source = null;
+            repeater.SourceVersion = -1;
+            repeater.Node.MarkLayoutDirty();
+            StructureVersion++;
+            return true;
+        }
 
-                indices.Add(index);
+        if (ReferenceEquals(source, repeater.Source) && source.Version == repeater.SourceVersion)
+        {
+            return false;
+        }
+
+        var keyName = DuiValue.ToText(repeater.Node.GetProperty("key"));
+        if (keyName.Length == 0)
+        {
+            throw new InvalidOperationException("DUIR1301: For/VirtualList requires a non-empty key property.");
+        }
+
+        var old = repeater.ByKey;
+        var keys = new object[source.Count];
+        var uniqueKeys = new HashSet<object>();
+        for (var index = 0; index < source.Count; index++)
+        {
+            if (!source.TryGetItemValue(index, keyName, out var key) || key == null)
+            {
+                throw new InvalidOperationException(
+                    "DUIR1302: List item " + index + " does not provide key property '" + keyName + "'.");
+            }
+
+            if (!uniqueKeys.Add(key))
+            {
+                throw new InvalidOperationException("DUIR1303: Duplicate list key '" + key + "'.");
+            }
+
+            keys[index] = key;
+        }
+
+        var nextByKey = new Dictionary<object, RepeatItem>();
+        var nextItems = new List<RepeatItem>(source.Count);
+        for (var index = 0; index < source.Count; index++)
+        {
+            var key = keys[index];
+            RepeatItem item;
+            if (old.TryGetValue(key, out var existing))
+            {
+                item = existing;
+                item.Scope.Update(source, index);
+                foreach (var binding in item.Bindings) binding.Dirty = true;
+            }
+            else
+            {
+                item = CreateRepeatItem(repeater, source, index, key);
+            }
+
+            nextByKey.Add(key, item);
+            nextItems.Add(item);
+        }
+
+        foreach (var pair in old)
+        {
+            if (!nextByKey.ContainsKey(pair.Key)) RemoveRepeatItem(pair.Value);
+        }
+
+        var children = new List<UiNode>();
+        foreach (var item in nextItems)
+        {
+            foreach (var root in item.Roots)
+            {
+                root.Parent = repeater.Node;
+                children.Add(root);
+            }
+        }
+
+        repeater.Items.Clear();
+        repeater.Items.AddRange(nextItems);
+        repeater.ByKey = nextByKey;
+        repeater.Node.Children = children.ToArray();
+        if (!ReferenceEquals(repeater.Source, source))
+        {
+            if (repeater.Source != null) repeater.Source.Changed -= repeater.SourceChanged;
+            source.Changed += repeater.SourceChanged;
+        }
+        repeater.Source = source;
+        repeater.SourceVersion = source.Version;
+        repeater.Node.MarkLayoutDirty();
+        StructureVersion++;
+        return true;
+    }
+
+    private RepeatItem CreateRepeatItem(RepeatState repeater, IDuiListSource source, int index, object key)
+    {
+        var scope = new RepeatItemScope(repeater.ScopeName, source, index);
+        var nodes = new List<UiNode>();
+        var bindings = new List<Binding>();
+        var roots = new UiNode[repeater.TemplateRootIds.Length];
+        for (var rootIndex = 0; rootIndex < roots.Length; rootIndex++)
+        {
+            roots[rootIndex] = CloneTemplate(
+                repeater.TemplateRootIds[rootIndex],
+                repeater.Node,
+                scope,
+                nodes,
+                bindings);
+        }
+
+        DuiStyleResolver.Apply(_document.Styles, nodes);
+        _nodes.AddRange(nodes);
+        return new RepeatItem(key, scope, roots, nodes, bindings);
+    }
+
+    private UiNode CloneTemplate(
+        int definitionId,
+        UiNode parent,
+        RepeatItemScope scope,
+        List<UiNode> nodes,
+        List<Binding> bindings)
+    {
+        var definition = _document.Nodes[definitionId];
+        var node = new UiNode(definition, _nextDynamicNodeId++) { Parent = parent };
+        nodes.Add(node);
+        foreach (var property in definition.Properties)
+        {
+            if (property.Value.Kind == "constant")
+            {
+                node.SetProperty(property.Name, DuiValue.FromJson(property.Value.Value));
+            }
+            else
+            {
+                var binding = AddBinding(node, property.Name, property.Value, scope);
+                bindings.Add(binding);
+            }
+        }
+
+        var children = new UiNode[definition.Children.Length];
+        for (var index = 0; index < children.Length; index++)
+        {
+            children[index] = CloneTemplate(definition.Children[index], node, scope, nodes, bindings);
+        }
+
+        node.Children = children;
+        return node;
+    }
+
+    private void RemoveRepeatItem(RepeatItem item)
+    {
+        foreach (var binding in item.Bindings)
+        {
+            binding.Active = false;
+            _bindings.Remove(binding);
+            foreach (var dependency in binding.Value.Dependencies)
+            {
+                if (_dependencyBindings.TryGetValue(dependency, out var values)) values.Remove(binding);
+            }
+        }
+
+        foreach (var node in item.Nodes)
+        {
+            _nodes.Remove(node);
+            NodeRemoved?.Invoke(node.Id);
+        }
+    }
+
+    private void CreateStaticBindings(DuiDocument document, IReadOnlyList<UiNode> prototypes)
+    {
+        foreach (var definition in document.Nodes)
+        {
+            if (definition.TemplateScope != null) continue;
+            foreach (var property in definition.Properties)
+            {
+                if (property.Value.Kind == "constant")
+                {
+                    prototypes[definition.Id].SetProperty(property.Name, DuiValue.FromJson(property.Value.Value));
+                }
+                else
+                {
+                    AddBinding(prototypes[definition.Id], property.Name, property.Value, null);
+                }
             }
         }
     }
 
-    private static UiNode[] CreateNodes(IReadOnlyList<DuiNodeData> definitions)
+    private Binding AddBinding(
+        UiNode node,
+        string name,
+        DuiPropertyValueData value,
+        IDuiExpressionScope? scope)
+    {
+        var binding = new Binding(node, name, value, scope);
+        _bindings.Add(binding);
+        foreach (var dependency in value.Dependencies)
+        {
+            if (scope != null && scope.Owns(dependency)) continue;
+            if (!_dependencyBindings.TryGetValue(dependency, out var bindings))
+            {
+                bindings = new List<Binding>();
+                _dependencyBindings.Add(dependency, bindings);
+            }
+
+            bindings.Add(binding);
+        }
+
+        return binding;
+    }
+
+    private void CreateRepeaters(DuiDocument document, IReadOnlyList<UiNode> prototypes)
+    {
+        foreach (var definition in document.Nodes)
+        {
+            if (definition.TemplateScope != null ||
+                (definition.Type != "For" && definition.Type != "VirtualList")) continue;
+            var templateRoots = new List<int>();
+            string? scopeName = null;
+            foreach (var childId in definition.Children)
+            {
+                var child = document.Nodes[childId];
+                if (child.TemplateScope == null) continue;
+                templateRoots.Add(childId);
+                scopeName ??= child.TemplateScope;
+            }
+
+            if (scopeName != null)
+            {
+                var sourceProperty = definition.Type == "For" ? "each" : "source";
+                var sourceBinding = _bindings.Find(binding =>
+                    binding.Node.Id == definition.Id && binding.Name == sourceProperty);
+                if (sourceBinding == null) continue;
+                _repeaters.Add(
+                    definition.Id,
+                    new RepeatState(prototypes[definition.Id], scopeName, templateRoots.ToArray(), sourceBinding));
+            }
+        }
+    }
+
+    private static UiNode[] CreatePrototypeNodes(IReadOnlyList<DuiNodeData> definitions)
     {
         var nodes = new UiNode[definitions.Count];
-        for (var index = 0; index < nodes.Length; index++)
-        {
-            nodes[index] = new UiNode(definitions[index]);
-        }
+        for (var index = 0; index < nodes.Length; index++) nodes[index] = new UiNode(definitions[index]);
 
         for (var index = 0; index < nodes.Length; index++)
         {
             var definition = definitions[index];
-            var children = new UiNode[definition.Children.Length];
-            for (var childIndex = 0; childIndex < children.Length; childIndex++)
+            var children = new List<UiNode>();
+            foreach (var childId in definition.Children)
             {
-                var child = nodes[definition.Children[childIndex]];
+                var childDefinition = definitions[childId];
+                if (definition.TemplateScope == null && childDefinition.TemplateScope != null) continue;
+                var child = nodes[childId];
                 child.Parent = nodes[index];
-                children[childIndex] = child;
+                children.Add(child);
             }
 
-            nodes[index].Children = children;
+            nodes[index].Children = children.ToArray();
         }
 
         return nodes;
@@ -147,46 +397,104 @@ public sealed class DuiDocumentInstance : IDisposable
     private static UiNode[] CreateRoots(IReadOnlyList<int> rootIds, IReadOnlyList<UiNode> nodes)
     {
         var roots = new UiNode[rootIds.Count];
-        for (var index = 0; index < roots.Length; index++)
-        {
-            roots[index] = nodes[rootIds[index]];
-        }
-
+        for (var index = 0; index < roots.Length; index++) roots[index] = nodes[rootIds[index]];
         return roots;
-    }
-
-    private static Binding[] CreateBindings(DuiDocument document, IReadOnlyList<UiNode> nodes)
-    {
-        var bindings = new List<Binding>();
-        foreach (var definition in document.Nodes)
-        {
-            foreach (var property in definition.Properties)
-            {
-                if (property.Value.Kind == "constant")
-                {
-                    nodes[definition.Id].SetProperty(property.Name, DuiValue.FromJson(property.Value.Value));
-                }
-                else
-                {
-                    bindings.Add(new Binding(nodes[definition.Id], property.Name, property.Value));
-                }
-            }
-        }
-
-        return bindings.ToArray();
     }
 
     private sealed class Binding
     {
-        public Binding(UiNode node, string name, DuiPropertyValueData value)
+        public Binding(UiNode node, string name, DuiPropertyValueData value, IDuiExpressionScope? scope)
         {
             Node = node;
             Name = name;
             Value = value;
+            Scope = scope;
         }
 
         public UiNode Node { get; }
         public string Name { get; }
         public DuiPropertyValueData Value { get; }
+        public IDuiExpressionScope? Scope { get; }
+        public bool Dirty { get; set; } = true;
+        public bool Active { get; set; } = true;
+    }
+
+    private sealed class RepeatState
+    {
+        public RepeatState(UiNode node, string scopeName, int[] templateRootIds, Binding sourceBinding)
+        {
+            Node = node;
+            ScopeName = scopeName;
+            TemplateRootIds = templateRootIds;
+            SourceBinding = sourceBinding;
+            SourceChanged = () => SourceBinding.Dirty = true;
+        }
+
+        public UiNode Node { get; }
+        public string ScopeName { get; }
+        public int[] TemplateRootIds { get; }
+        public Binding SourceBinding { get; }
+        public Action SourceChanged { get; }
+        public IDuiListSource? Source { get; set; }
+        public int SourceVersion { get; set; } = -1;
+        public List<RepeatItem> Items { get; } = new List<RepeatItem>();
+        public Dictionary<object, RepeatItem> ByKey { get; set; } = new Dictionary<object, RepeatItem>();
+    }
+
+    private sealed class RepeatItem
+    {
+        public RepeatItem(
+            object key,
+            RepeatItemScope scope,
+            UiNode[] roots,
+            List<UiNode> nodes,
+            List<Binding> bindings)
+        {
+            Key = key;
+            Scope = scope;
+            Roots = roots;
+            Nodes = nodes;
+            Bindings = bindings;
+        }
+
+        public object Key { get; }
+        public RepeatItemScope Scope { get; }
+        public UiNode[] Roots { get; }
+        public List<UiNode> Nodes { get; }
+        public List<Binding> Bindings { get; }
+    }
+
+    private sealed class RepeatItemScope : IDuiExpressionScope
+    {
+        private readonly string _name;
+        private IDuiListSource _source;
+        private int _index;
+
+        public RepeatItemScope(string name, IDuiListSource source, int index)
+        {
+            _name = name;
+            _source = source;
+            _index = index;
+        }
+
+        public void Update(IDuiListSource source, int index)
+        {
+            _source = source;
+            _index = index;
+        }
+
+        public bool Owns(string path) =>
+            path.StartsWith(_name + ".", StringComparison.Ordinal);
+
+        public bool TryGetValue(string path, out object? value)
+        {
+            if (!Owns(path))
+            {
+                value = null;
+                return false;
+            }
+
+            return _source.TryGetItemValue(_index, path.Substring(_name.Length + 1), out value);
+        }
     }
 }

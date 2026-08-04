@@ -87,6 +87,18 @@ public interface IDuiRealtimeSource<T>
     T GetItem(int index);
 }
 
+/// <summary>
+/// Generated, allocation-free view of a model list used by For and VirtualList.
+/// Item properties are resolved by generated switch statements, not reflection.
+/// </summary>
+public interface IDuiListSource
+{
+    int Count { get; }
+    int Version { get; }
+    event Action? Changed;
+    bool TryGetItemValue(int index, string property, out object? value);
+}
+
 public interface IDuiHost
 {
     void RegisterPage(DuiPageRegistration registration);

@@ -52,6 +52,7 @@ powershell -File eng/package-adofai.ps1 -Configuration Release -DeployMod -AutoL
 
 - `F8`：打开或关闭 Showcase。
 - 页面包含搜索栏、侧边栏、开关、滑条、条件区域、颜色入口和状态栏。
+- Showcase 包含由 C# `DuiList<T>` 驱动的动态指标列表，用于验证按 id 复用节点的 `<For>` 链路。
 - 当前已修复中文显示为问号的问题：宿主会尝试加载系统中文字体。
 - 热更新文件损坏时应保留上一份可用界面。
 

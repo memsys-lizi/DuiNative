@@ -30,6 +30,7 @@ public sealed class DuiUnityHostBehaviour : MonoBehaviour
     public bool CapturesKeyboard => IsOpen && (_native?.WantsCaptureKeyboard ?? false);
     public event Action<string>? HotReloaded;
     public event Action<Exception>? HotReloadFailed;
+    public event Action<Exception>? RuntimeFailed;
 
     public static DuiUnityHostBehaviour Create()
     {
@@ -96,21 +97,28 @@ public sealed class DuiUnityHostBehaviour : MonoBehaviour
         }
 
 
-        PollHotReload();
-
-        DuiUnityInput.Update(_native);
-        var bindingChanges = _document.UpdateBindings();
-        if (bindingChanges != 0 || Screen.width != _lastWidth || Screen.height != _lastHeight)
+        try
         {
-            _layout!.Calculate(_document.Roots, Screen.width, Screen.height, 1);
-            _lastWidth = Screen.width;
-            _lastHeight = Screen.height;
-        }
+            PollHotReload();
 
-        _componentRenderer!.Render(
-            _document.Roots,
-            new DuiRenderContext(Screen.width, Screen.height, Time.unscaledDeltaTime, 1));
-        _drawRenderer!.Update(Screen.width, Screen.height);
+            DuiUnityInput.Update(_native);
+            var bindingChanges = _document.UpdateBindings();
+            if (bindingChanges != 0 || Screen.width != _lastWidth || Screen.height != _lastHeight)
+            {
+                _layout!.Calculate(_document.Roots, Screen.width, Screen.height, 1);
+                _lastWidth = Screen.width;
+                _lastHeight = Screen.height;
+            }
+
+            _componentRenderer!.Render(
+                _document.Roots,
+                new DuiRenderContext(Screen.width, Screen.height, Time.unscaledDeltaTime, 1));
+            _drawRenderer!.Update(Screen.width, Screen.height);
+        }
+        catch (Exception exception)
+        {
+            RuntimeFailed?.Invoke(exception);
+        }
     }
 
     private void PollHotReload()

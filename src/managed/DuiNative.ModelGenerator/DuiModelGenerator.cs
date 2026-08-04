@@ -32,11 +32,7 @@ public sealed class DuiModelGenerator : IIncrementalGenerator
         var values = symbol.GetMembers()
             .OfType<IPropertySymbol>()
             .Where(HasDuiValue)
-            .Select(property => new ValueInfo(
-                property.Name,
-                PublicName(property, "DuiNative.Contracts.DuiValueAttribute"),
-                property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-                IsSignal(property.Type)))
+            .Select(CreateValue)
             .ToImmutableArray();
         var commands = symbol.GetMembers()
             .OfType<IMethodSymbol>()
@@ -80,10 +76,23 @@ public sealed class DuiModelGenerator : IIncrementalGenerator
             .AppendLine(" : global::DuiNative.Contracts.IDuiModelAdapter");
         output.AppendLine("{");
         output.Append("    private readonly ").Append(model.ModelType).AppendLine(" _model;");
+        foreach (var value in model.Values.Where(value => value.List != null))
+        {
+            output.Append("    private readonly ").Append(value.MemberName).AppendLine("DuiListSource _" +
+                Camel(value.MemberName) + "Source;");
+        }
         output.Append("    public ").Append(model.AdapterName).Append("(").Append(model.ModelType)
             .AppendLine(" model)");
         output.AppendLine("    {");
         output.AppendLine("        _model = model ?? throw new global::System.ArgumentNullException(nameof(model));");
+        foreach (var value in model.Values.Where(value => value.List != null))
+        {
+            var field = "_" + Camel(value.MemberName) + "Source";
+            output.Append("        ").Append(field).Append(" = new ").Append(value.MemberName)
+                .Append("DuiListSource(_model.").Append(value.MemberName).AppendLine(");");
+            output.Append("        ").Append(field).Append(".Changed += () => DuiValueChanged?.Invoke(\"model.")
+                .Append(Camel(value.PublicName)).AppendLine("\");");
+        }
         foreach (var value in model.Values.Where(value => value.IsSignal))
         {
             output.Append("        _model.").Append(value.MemberName).Append(".ValueChanged += _ => DuiValueChanged?.Invoke(\"model.")
@@ -101,10 +110,15 @@ public sealed class DuiModelGenerator : IIncrementalGenerator
         foreach (var value in model.Values)
         {
             output.Append("            case \"model.").Append(Camel(value.PublicName)).AppendLine("\":");
-            output.Append("                value = _model.").Append(value.MemberName);
-            if (value.IsSignal)
+            output.Append("                value = ");
+            if (value.List != null)
             {
-                output.Append(".Value");
+                output.Append("_").Append(Camel(value.MemberName)).Append("Source");
+            }
+            else
+            {
+                output.Append("_model.").Append(value.MemberName);
+                if (value.IsSignal) output.Append(".Value");
             }
 
             output.AppendLine(";");
@@ -150,8 +164,75 @@ public sealed class DuiModelGenerator : IIncrementalGenerator
         output.AppendLine("                return false;");
         output.AppendLine("        }");
         output.AppendLine("    }");
+        foreach (var value in model.Values.Where(value => value.List != null))
+        {
+            RenderListSource(output, value);
+        }
         output.AppendLine("}");
         return output.ToString();
+    }
+
+    private static void RenderListSource(StringBuilder output, ValueInfo value)
+    {
+        var list = value.List!;
+        output.Append("    private sealed class ").Append(value.MemberName)
+            .AppendLine("DuiListSource : global::DuiNative.Contracts.IDuiListSource");
+        output.AppendLine("    {");
+        output.Append("        private readonly ").Append(value.Type).AppendLine(" _items;");
+        output.AppendLine("        private int _version;");
+        output.Append("        public ").Append(value.MemberName).Append("DuiListSource(").Append(value.Type)
+            .AppendLine(" items)");
+        output.AppendLine("        {");
+        output.AppendLine("            _items = items ?? throw new global::System.ArgumentNullException(nameof(items));");
+        output.AppendLine("            _items.Changed += _ => { _version++; Changed?.Invoke(); };");
+        output.AppendLine("        }");
+        output.AppendLine("        public int Count => _items.Count;");
+        output.AppendLine("        public int Version => _version;");
+        output.AppendLine("        public event global::System.Action? Changed;");
+        output.AppendLine("        public bool TryGetItemValue(int index, string property, out object? value)");
+        output.AppendLine("        {");
+        output.AppendLine("            var item = _items[index];");
+        output.AppendLine("            switch (property)");
+        output.AppendLine("            {");
+        foreach (var item in list.Values)
+        {
+            output.Append("                case \"").Append(Escape(Camel(item.PublicName))).AppendLine("\":");
+            output.Append("                    value = item.").Append(item.MemberName);
+            if (item.IsSignal) output.Append(".Value");
+            output.AppendLine(";");
+            output.AppendLine("                    return true;");
+        }
+        output.AppendLine("                default:");
+        output.AppendLine("                    value = null;");
+        output.AppendLine("                    return false;");
+        output.AppendLine("            }");
+        output.AppendLine("        }");
+        output.AppendLine("    }");
+    }
+
+    private static ValueInfo CreateValue(IPropertySymbol property)
+    {
+        ListInfo? list = null;
+        if (property.Type is INamedTypeSymbol named && named.IsGenericType &&
+            named.ConstructedFrom.ToDisplayString() == "DuiNative.Contracts.DuiList<T>")
+        {
+            var itemType = named.TypeArguments[0];
+            var itemValues = itemType.GetMembers().OfType<IPropertySymbol>()
+                .Where(HasDuiValue)
+                .Select(item => new ItemValueInfo(
+                    item.Name,
+                    PublicName(item, "DuiNative.Contracts.DuiValueAttribute"),
+                    IsSignal(item.Type)))
+                .ToImmutableArray();
+            list = new ListInfo(itemType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), itemValues);
+        }
+
+        return new ValueInfo(
+            property.Name,
+            PublicName(property, "DuiNative.Contracts.DuiValueAttribute"),
+            property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            IsSignal(property.Type),
+            list);
     }
 
     private static bool HasDuiValue(IPropertySymbol symbol) =>
@@ -234,17 +315,45 @@ public sealed class DuiModelGenerator : IIncrementalGenerator
 
     private sealed class ValueInfo
     {
-        public ValueInfo(string memberName, string publicName, string type, bool isSignal)
+        public ValueInfo(string memberName, string publicName, string type, bool isSignal, ListInfo? list)
         {
             MemberName = memberName;
             PublicName = publicName;
             Type = type;
             IsSignal = isSignal;
+            List = list;
         }
 
         public string MemberName { get; }
         public string PublicName { get; }
         public string Type { get; }
+        public bool IsSignal { get; }
+        public ListInfo? List { get; }
+    }
+
+    private sealed class ListInfo
+    {
+        public ListInfo(string itemType, ImmutableArray<ItemValueInfo> values)
+        {
+            ItemType = itemType;
+            Values = values;
+        }
+
+        public string ItemType { get; }
+        public ImmutableArray<ItemValueInfo> Values { get; }
+    }
+
+    private sealed class ItemValueInfo
+    {
+        public ItemValueInfo(string memberName, string publicName, bool isSignal)
+        {
+            MemberName = memberName;
+            PublicName = publicName;
+            IsSignal = isSignal;
+        }
+
+        public string MemberName { get; }
+        public string PublicName { get; }
         public bool IsSignal { get; }
     }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json;
 using DuiNative.Binary;
 using DuiNative.Contracts;
 using DuiNative.Runtime;
@@ -63,6 +64,44 @@ public sealed class DuiDocumentInstanceTests
         Assert.Equal("测试", instance.Nodes[0].GetProperty("title"));
     }
 
+    [Fact]
+    public void ForReconcilesItemsByStableKeyAndReusesNodes()
+    {
+        var source = new FakeListSource(
+            Item(1, "一"),
+            Item(2, "二"));
+        var adapter = new FakeAdapter { ["model.items"] = source };
+        using var instance = new DuiDocumentInstance(RepeatDocument(), adapter);
+
+        Assert.True(instance.UpdateBindings() > 0);
+        var repeater = instance.Roots[0];
+        Assert.Equal(2, repeater.Children.Count);
+        Assert.Equal("一", repeater.Children[0].Children[0].GetProperty("value"));
+        Assert.Equal("二", repeater.Children[1].Children[0].GetProperty("value"));
+        var firstId = repeater.Children[0].Id;
+        var secondId = repeater.Children[1].Id;
+
+        source.Reset(Item(2, "第二项"), Item(1, "第一项"));
+        Assert.True(instance.UpdateBindings() > 0);
+        Assert.Equal(secondId, repeater.Children[0].Id);
+        Assert.Equal(firstId, repeater.Children[1].Id);
+        Assert.Equal("第二项", repeater.Children[0].Children[0].GetProperty("value"));
+        Assert.Equal("第一项", repeater.Children[1].Children[0].GetProperty("value"));
+
+        source.Reset(Item(2, "重复 A"), Item(2, "重复 B"));
+        var duplicate = Assert.Throws<InvalidOperationException>(() => instance.UpdateBindings());
+        Assert.StartsWith("DUIR1303", duplicate.Message);
+        Assert.Equal(2, repeater.Children.Count);
+        Assert.Equal(secondId, repeater.Children[0].Id);
+        Assert.Equal(firstId, repeater.Children[1].Id);
+
+        source.Reset(Item(2, "仅剩一项"));
+        Assert.True(instance.UpdateBindings() > 0);
+        Assert.Single(repeater.Children);
+        Assert.Equal(secondId, repeater.Children[0].Id);
+        Assert.Equal(3, instance.Nodes.Count);
+    }
+
     private sealed class FakeAdapter : IDuiModelAdapter
     {
         private readonly Dictionary<string, object?> _values =
@@ -90,5 +129,95 @@ public sealed class DuiDocumentInstanceTests
         var node = new UiNode(new DuiNodeData { Id = id, Type = type });
         node.Parent = parent;
         return node;
+    }
+
+    private static DuiDocument RepeatDocument()
+    {
+        return new DuiDocument
+        {
+            FormatVersion = 1,
+            RuntimeApiVersion = 1,
+            ComponentApiVersion = 1,
+            Roots = new[] { 0 },
+            Nodes = new[]
+            {
+                new DuiNodeData
+                {
+                    Id = 0,
+                    Type = "For",
+                    ParentId = -1,
+                    Children = new[] { 1 },
+                    Properties = new[]
+                    {
+                        Constant("key", "id"),
+                        Binding("each", "model.items", "model.items")
+                    }
+                },
+                new DuiNodeData
+                {
+                    Id = 1,
+                    Type = "Row",
+                    ParentId = 0,
+                    Children = new[] { 2 },
+                    TemplateScope = "item"
+                },
+                new DuiNodeData
+                {
+                    Id = 2,
+                    Type = "Text",
+                    ParentId = 1,
+                    TemplateScope = "item",
+                    Properties = new[] { Binding("value", "item.name") }
+                }
+            }
+        };
+    }
+
+    private static DuiPropertyData Constant(string name, object value) => new DuiPropertyData
+    {
+        Name = name,
+        Value = new DuiPropertyValueData
+        {
+            Kind = "constant",
+            Value = JsonSerializer.SerializeToElement(value)
+        }
+    };
+
+    private static DuiPropertyData Binding(string name, string path, params string[] dependencies) =>
+        new DuiPropertyData
+        {
+            Name = name,
+            Value = new DuiPropertyValueData
+            {
+                Kind = "binding",
+                Expression = path,
+                Dependencies = dependencies,
+                Program = new[] { new DuiInstructionData { Op = "read", Path = path } }
+            }
+        };
+
+    private static Dictionary<string, object?> Item(int id, string name) =>
+        new Dictionary<string, object?> { ["id"] = id, ["name"] = name };
+
+    private sealed class FakeListSource : IDuiListSource
+    {
+        private readonly List<Dictionary<string, object?>> _items = new List<Dictionary<string, object?>>();
+
+        public FakeListSource(params Dictionary<string, object?>[] items) => Reset(items);
+
+        public int Count => _items.Count;
+        public int Version { get; private set; }
+        public event Action? Changed;
+
+        public bool TryGetItemValue(int index, string property, out object? value) =>
+            _items[index].TryGetValue(property, out value);
+
+        public void Reset(params Dictionary<string, object?>[] items)
+        {
+            _items.Clear();
+            _items.AddRange(items);
+            Version++;
+            Changed?.Invoke();
+        }
     }
 }

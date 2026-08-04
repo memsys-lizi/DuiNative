@@ -45,7 +45,20 @@ TSX 对应：
 
 ## 列表
 
-`DuiList<T>` 会报告添加、删除、移动、替换和整体重置。它是动态 `<For>` 和 `<VirtualList>` 后续做到精确更新的基础。目前列表数据合同可用，但完整模板实例化和可见行回收仍属于未完成项。
+`DuiList<T>` 会报告添加、删除、移动、替换和整体重置。动态 `<For>` 已能根据稳定 key 复用节点。列表项需要用 `[DuiValue]` 标出允许 UI 读取的属性：
+
+```csharp
+public sealed class PlayerRow
+{
+    [DuiValue] public int Id { get; init; }
+    [DuiValue] public string Name { get; init; } = string.Empty;
+}
+
+[DuiValue]
+public DuiList<PlayerRow> Players { get; } = new();
+```
+
+C# 生成器会为 `id` 和 `name` 生成直接读取分支，不在每帧使用反射。添加、删除、移动、替换和 `Reset` 会通知页面。列表项内部信号的单独订阅、嵌套列表和 `<VirtualList>` 可见行回收仍未完成。
 
 ## 为什么不每帧使用字符串查找
 
@@ -62,4 +75,3 @@ dui generate-model 模型清单.json obj/dui/models.d.ts
 ## 生命周期和多 Mod
 
 `IDuiPageLifecycle` 用于页面挂载、显示、隐藏和卸载。`DuiHost.RegisterPage()`、`RegisterPack()` 和 `UnregisterMod()` 已有基础实现。多 Mod 的完整资源共享、异常隔离和不同大版本并存压力测试尚未全部完成。
-

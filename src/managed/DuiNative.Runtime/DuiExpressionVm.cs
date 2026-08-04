@@ -5,6 +5,12 @@ using DuiNative.Contracts;
 
 namespace DuiNative.Runtime;
 
+internal interface IDuiExpressionScope
+{
+    bool Owns(string path);
+    bool TryGetValue(string path, out object? value);
+}
+
 public sealed class DuiBoundCommand
 {
     internal DuiBoundCommand(string path, object?[] arguments)
@@ -34,7 +40,13 @@ public sealed class DuiExpressionVm
     public object? Evaluate(
         DuiInstructionData[] program,
         IDuiModelAdapter model,
-        DuiLocalStateStore localState)
+        DuiLocalStateStore localState) => Evaluate(program, model, localState, null);
+
+    internal object? Evaluate(
+        DuiInstructionData[] program,
+        IDuiModelAdapter model,
+        DuiLocalStateStore localState,
+        IDuiExpressionScope? scope)
     {
         var top = 0;
         foreach (var instruction in program)
@@ -45,7 +57,7 @@ public sealed class DuiExpressionVm
                     _stack[top++] = DuiValue.FromJson(instruction.Value);
                     break;
                 case "read":
-                    _stack[top++] = Read(instruction.Path, model, localState);
+                    _stack[top++] = Read(instruction.Path, model, localState, scope);
                     break;
                 case "unary":
                     _stack[top - 1] = Unary(instruction.Operator, _stack[top - 1]);
@@ -86,11 +98,17 @@ public sealed class DuiExpressionVm
     private static object? Read(
         string? path,
         IDuiModelAdapter model,
-        DuiLocalStateStore localState)
+        DuiLocalStateStore localState,
+        IDuiExpressionScope? scope)
     {
         if (string.IsNullOrEmpty(path))
         {
             return null;
+        }
+
+        if (scope != null && scope.TryGetValue(path!, out var scoped))
+        {
+            return scoped;
         }
 
         if (localState.TryGetPath(path!, out var local))

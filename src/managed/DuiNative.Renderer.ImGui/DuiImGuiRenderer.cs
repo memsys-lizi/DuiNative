@@ -28,6 +28,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         {
             _nodeIds[node.Id] = new DuiUtf8String("##dui-" + node.Id);
         }
+        _instance.NodeRemoved += OnNodeRemoved;
     }
 
     public DuiTheme Theme { get; }
@@ -50,6 +51,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
 
     public void Dispose()
     {
+        _instance.NodeRemoved -= OnNodeRemoved;
         _surfaceId.Dispose();
         foreach (var value in _nodeIds.Values)
         {
@@ -63,6 +65,15 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
 
         _nodeIds.Clear();
         _text.Clear();
+    }
+
+    private void OnNodeRemoved(int id)
+    {
+        if (_nodeIds.TryGetValue(id, out var value))
+        {
+            value.Dispose();
+            _nodeIds.Remove(id);
+        }
     }
 
     private void RenderNode(UiNode node)
@@ -125,7 +136,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
     {
         var rect = node.Layout;
         _native.SetCursor(rect.X, rect.Y);
-        var clicked = _native.InvisibleButton(_nodeIds[node.Id], rect.Width, rect.Height);
+        var clicked = _native.InvisibleButton(NodeId(node.Id), rect.Width, rect.Height);
         var background = _native.ItemActive
             ? Theme.AccentMuted
             : _native.ItemHovered ? Theme.BorderHover : Theme.PanelRaised;
@@ -143,7 +154,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         var rect = node.Layout;
         var value = DuiValue.ToBoolean(node.GetProperty("value") ?? node.GetProperty("checked"));
         _native.SetCursor(rect.X, rect.Y);
-        var clicked = _native.InvisibleButton(_nodeIds[node.Id], rect.Width, rect.Height);
+        var clicked = _native.InvisibleButton(NodeId(node.Id), rect.Width, rect.Height);
         var size = Math.Min(20, rect.Height - 8);
         var x = rect.X + 4;
         var y = rect.Y + (rect.Height - size) * 0.5f;
@@ -174,7 +185,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             _native.DrawText(rect.X + 4, rect.Y + 2, Theme.MutedText, Utf8(label));
         }
 
-        if (_native.Slider(_nodeIds[node.Id], rect.X + 150, rect.Y + 2, Math.Max(40, rect.Width - 154), minimum, maximum, ref value))
+        if (_native.Slider(NodeId(node.Id), rect.X + 150, rect.Y + 2, Math.Max(40, rect.Width - 154), minimum, maximum, ref value))
         {
             _instance.Invoke(node, "onChange", value);
         }
@@ -223,6 +234,17 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         }
 
         return encoded;
+    }
+
+    private DuiUtf8String NodeId(int id)
+    {
+        if (!_nodeIds.TryGetValue(id, out var value))
+        {
+            value = new DuiUtf8String("##dui-" + id);
+            _nodeIds.Add(id, value);
+        }
+
+        return value;
     }
 
     private static bool IsVisible(UiNode node)

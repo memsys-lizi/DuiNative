@@ -10,8 +10,13 @@ public sealed class UiNode
         new Dictionary<string, object?>(StringComparer.Ordinal);
 
     internal UiNode(DuiNodeData definition)
+        : this(definition, definition.Id)
     {
-        Id = definition.Id;
+    }
+
+    internal UiNode(DuiNodeData definition, int id)
+    {
+        Id = id;
         Type = definition.Type;
         Source = definition.Source;
         TemplateScope = definition.TemplateScope;
