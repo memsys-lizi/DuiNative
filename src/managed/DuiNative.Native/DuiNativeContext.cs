@@ -58,6 +58,7 @@ public sealed class DuiNativeContext : IDisposable
             out contentY,
             out scrollY) != 0;
     public void EndVirtualList() => NativeMethods.dui_virtual_list_end();
+    public void ScrollVirtualListToBottom() => NativeMethods.dui_virtual_list_scroll_to_bottom();
     public void SetCursor(float x, float y) => NativeMethods.dui_set_cursor(x, y);
     public void PushId(int id) => NativeMethods.dui_push_id(id);
     public void PopId() => NativeMethods.dui_pop_id();

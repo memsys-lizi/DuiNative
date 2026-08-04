@@ -169,6 +169,27 @@ Section:hover {
 
 当前鼠标关闭、遮罩关闭和 C# 状态同步已经接通。对话框的 Tab 焦点循环、Escape 关闭和屏幕阅读器说明仍属于后续输入与无障碍阶段，因此当前文档不会宣称它们已经完成。
 
+## 实时曲线和日志
+
+```tsx
+<Plot
+  label="最近 240 帧耗时（毫秒）"
+  height={150}
+  source={model.frameTimes}
+/>
+
+<LogViewer
+  height={180}
+  rowHeight={24}
+  follow
+  source={model.runtimeLogs}
+/>
+```
+
+`Plot` 会直接读取 C# 点数据并绘制折线，不会为每个点建立 UI 节点。`LogViewer` 只绘制当前能看到的日志行；`follow` 为 `true` 时，新日志到来后会跟随到底部。固定容量、主线程写入和自定义数据源的说明见 [C# 数据与操作](04-csharp-models-and-commands.zh-CN.md#高频曲线和日志)。
+
+当前 `Plot` 已提供单条自动缩放折线，`LogViewer` 已提供级别颜色、交替行背景、可视行裁剪和跟随模式。多曲线、坐标提示、搜索和复制属于后续高级数据组件阶段。
+
 `TextInput` 和 `SearchBar` 已接入 Dear ImGui 的原生 UTF-8 文本编辑，并通过 `onChange` 把新文字传给 C# 或页面局部状态。文字没有变化时会复用原生缓冲区，不会每帧重新生成托管字符串。中文输入法“已经确认的文字”可以进入输入框；拼音仍在选择期间的组合文字显示与候选窗口位置尚未完成实机验收。
 
 ## 参考截图风格怎样实现

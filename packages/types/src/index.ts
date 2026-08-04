@@ -36,6 +36,8 @@ export interface DuiComponentContext<TProps> {
 }
 
 export type DuiElement = Readonly<{ readonly __duiElement: unique symbol }>;
+export type DuiPlotSource = Readonly<{ readonly __duiPlotSource: unique symbol }>;
+export type DuiLogSource = Readonly<{ readonly __duiLogSource: unique symbol }>;
 export type DuiChild = DuiElement | string | number | boolean | null | undefined;
 export type DuiComponent<TProps = Record<string, unknown>> = (props: TProps) => DuiElement;
 
@@ -180,6 +182,17 @@ interface ToastProps extends CommonProps {
   onDismiss?: DuiCommand<readonly []>;
 }
 
+interface PlotProps extends CommonProps {
+  source: DuiPlotSource;
+  label?: string;
+}
+
+interface LogViewerProps extends CommonProps {
+  source: DuiLogSource;
+  rowHeight?: number;
+  follow?: boolean;
+}
+
 interface InputProps extends ValueProps<string> {
   placeholder?: string;
   error?: string | null;
@@ -229,8 +242,8 @@ export const ErrorText = component<TextProps>("ErrorText");
 export const Table = component<ContainerProps>("Table");
 export const Tree = component<ContainerProps>("Tree");
 export const Inspector = component<ContainerProps>("Inspector");
-export const LogViewer = component<CommonProps & { source: unknown }>("LogViewer");
-export const Plot = component<CommonProps & { source: unknown; window?: string }>("Plot");
+export const LogViewer = component<LogViewerProps>("LogViewer");
+export const Plot = component<PlotProps>("Plot");
 export const KeyViewer = component<CommonProps & { source: unknown }>("KeyViewer");
 export function VirtualList<T>(props: VirtualListProps<T>): DuiElement {
   return marker(props) as DuiElement;

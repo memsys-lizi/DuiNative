@@ -167,6 +167,10 @@ void dui_virtual_list_end() {
     ImGui::EndChild();
 }
 
+void dui_virtual_list_scroll_to_bottom() {
+    ImGui::SetScrollY(ImGui::GetScrollMaxY());
+}
+
 void dui_set_cursor(float x, float y) {
     ImGui::SetCursorScreenPos(ImVec2(x, y));
 }

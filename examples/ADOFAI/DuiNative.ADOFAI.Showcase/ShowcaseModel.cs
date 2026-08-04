@@ -20,6 +20,10 @@ public sealed class ShowcaseModel
         LoadProgress = new DuiSignal<float>(0.68f);
         DialogOpen = new DuiSignal<bool>(false);
         ToastVisible = new DuiSignal<bool>(false);
+        TelemetryOpen = new DuiSignal<bool>(false);
+        FrameTimes = new DuiPlotBuffer(240);
+        RuntimeLogs = new DuiLogBuffer(200);
+        RuntimeLogs.Add("高频日志通道已连接");
         Status = new DuiSignal<string>("DuiNative 已连接到 ADOFAI");
         Metrics = new DuiList<ShowcaseMetric>();
         Metrics.Add(new ShowcaseMetric(1, "运行时", "C# / Yoga / Dear ImGui"));
@@ -44,6 +48,9 @@ public sealed class ShowcaseModel
     [DuiValue] public DuiSignal<float> LoadProgress { get; }
     [DuiValue] public DuiSignal<bool> DialogOpen { get; }
     [DuiValue] public DuiSignal<bool> ToastVisible { get; }
+    [DuiValue] public DuiSignal<bool> TelemetryOpen { get; }
+    [DuiValue] public DuiPlotBuffer FrameTimes { get; }
+    [DuiValue] public DuiLogBuffer RuntimeLogs { get; }
     [DuiValue] public DuiSignal<string> Status { get; }
     [DuiValue] public DuiList<ShowcaseMetric> Metrics { get; }
     [DuiValue] public DuiList<ShowcaseLogEntry> LogEntries { get; }
@@ -132,6 +139,21 @@ public sealed class ShowcaseModel
     public void DismissToast()
     {
         ToastVisible.Value = false;
+    }
+
+    [DuiCommand]
+    public void SetTelemetryOpen(bool value)
+    {
+        TelemetryOpen.Value = value;
+    }
+
+    public void RecordFrame(float milliseconds)
+    {
+        FrameTimes.Add(milliseconds);
+        if (FrameTimes.Version % 120 == 0)
+        {
+            RuntimeLogs.Add("已采集 " + FrameTimes.Version + " 帧；当前 " + milliseconds.ToString("F2") + " ms");
+        }
     }
 
     [DuiCommand]

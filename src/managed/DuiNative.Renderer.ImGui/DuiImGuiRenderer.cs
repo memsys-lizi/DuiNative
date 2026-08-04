@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
+using DuiNative.Contracts;
 using DuiNative.Native;
 using DuiNative.Runtime;
 
@@ -25,6 +26,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         new Dictionary<int, ColorEditorState>();
     private readonly Dictionary<int, MultiSelectState> _multiSelectStates =
         new Dictionary<int, MultiSelectState>();
+    private readonly Dictionary<int, LogRenderCache> _logCaches =
+        new Dictionary<int, LogRenderCache>();
     private float _elapsedTime;
     private float _viewportWidth;
     private float _viewportHeight;
@@ -91,6 +94,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         _selectOptions.Clear();
         _colorEditors.Clear();
         _multiSelectStates.Clear();
+        foreach (var value in _logCaches.Values) value.Dispose();
+        _logCaches.Clear();
     }
 
     private void OnNodeRemoved(int id)
@@ -108,6 +113,11 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         _selectOptions.Remove(id);
         _colorEditors.Remove(id);
         _multiSelectStates.Remove(id);
+        if (_logCaches.TryGetValue(id, out var logCache))
+        {
+            logCache.Dispose();
+            _logCaches.Remove(id);
+        }
     }
 
     private void RenderNode(UiNode node, float offsetX = 0, float offsetY = 0)
@@ -178,6 +188,12 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
                 break;
             case "Spinner":
                 DrawSpinner(node, rect);
+                break;
+            case "Plot":
+                DrawPlot(node, rect);
+                break;
+            case "LogViewer":
+                DrawLogViewer(node, rect);
                 break;
             case "Page":
             case "Section":
@@ -550,6 +566,131 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             Foreground(node) == Theme.Text ? Theme.Accent : Foreground(node));
     }
 
+    private void DrawPlot(UiNode node, DuiRect rect)
+    {
+        _native.DrawFilledRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.PanelRaised, Theme.Radius);
+        _native.DrawRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.Border, Theme.Radius, 1);
+        var source = node.GetProperty("source") as IDuiPlotSource;
+        if (source == null || source.Count == 0)
+        {
+            _native.DrawText(rect.X + 12, rect.Y + 10, Theme.MutedText, Utf8("暂无曲线数据"));
+            return;
+        }
+
+        var label = DuiValue.ToText(node.GetProperty("label"));
+        var top = rect.Y + (label.Length == 0 ? 8 : 28);
+        if (label.Length != 0) _native.DrawText(rect.X + 10, rect.Y + 7, Theme.Text, Utf8(label));
+        var left = rect.X + 10;
+        var right = rect.Right - 10;
+        var bottom = rect.Bottom - 10;
+        var minimumX = float.MaxValue;
+        var maximumX = float.MinValue;
+        var minimumY = float.MaxValue;
+        var maximumY = float.MinValue;
+        for (var index = 0; index < source.Count; index++)
+        {
+            if (!source.TryGetPoint(index, out var x, out var y)) continue;
+            minimumX = Math.Min(minimumX, x);
+            maximumX = Math.Max(maximumX, x);
+            minimumY = Math.Min(minimumY, y);
+            maximumY = Math.Max(maximumY, y);
+        }
+        if (minimumX == float.MaxValue) return;
+        if (Math.Abs(maximumX - minimumX) < float.Epsilon) maximumX = minimumX + 1;
+        if (Math.Abs(maximumY - minimumY) < float.Epsilon)
+        {
+            minimumY -= 0.5f;
+            maximumY += 0.5f;
+        }
+        for (var line = 0; line <= 4; line++)
+        {
+            var y = top + (bottom - top) * line / 4f;
+            _native.DrawLine(left, y, right, y, Theme.Border, 1);
+        }
+
+        var hasPrevious = false;
+        var previousX = 0f;
+        var previousY = 0f;
+        for (var index = 0; index < source.Count; index++)
+        {
+            if (!source.TryGetPoint(index, out var x, out var y)) continue;
+            var drawX = left + (x - minimumX) / (maximumX - minimumX) * (right - left);
+            var drawY = bottom - (y - minimumY) / (maximumY - minimumY) * (bottom - top);
+            if (hasPrevious) _native.DrawLine(previousX, previousY, drawX, drawY, Theme.Accent, 2);
+            previousX = drawX;
+            previousY = drawY;
+            hasPrevious = true;
+        }
+    }
+
+    private void DrawLogViewer(UiNode node, DuiRect rect)
+    {
+        var source = node.GetProperty("source") as IDuiLogSource;
+        if (source == null)
+        {
+            _native.DrawText(rect.X + 12, rect.Y + 10, Theme.MutedText, Utf8("暂无日志数据"));
+            return;
+        }
+        if (!_logCaches.TryGetValue(node.Id, out var cache) || !ReferenceEquals(cache.Source, source))
+        {
+            cache?.Dispose();
+            cache = new LogRenderCache(source);
+            _logCaches[node.Id] = cache;
+        }
+
+        cache.Trim(source.Count);
+        var rowHeight = Math.Max(16, Number(node.GetProperty("rowHeight"), 24));
+        var contentHeight = source.Count * rowHeight;
+        var visible = _native.BeginVirtualList(
+            NodeId(node.Id),
+            rect.X,
+            rect.Y,
+            rect.Width,
+            rect.Height,
+            contentHeight,
+            out var contentX,
+            out var contentY,
+            out var scrollY);
+        var follow = DuiValue.ToBoolean(node.GetProperty("follow"));
+        if (follow && cache.Version != source.Version)
+        {
+            var target = Math.Max(0, contentHeight - rect.Height);
+            _native.ScrollVirtualListToBottom();
+            contentY -= target - scrollY;
+            scrollY = target;
+        }
+        cache.Version = source.Version;
+
+        if (visible)
+        {
+            var first = Math.Max(0, (int)Math.Floor(scrollY / rowHeight) - 1);
+            var last = Math.Min(source.Count, (int)Math.Ceiling((scrollY + rect.Height) / rowHeight) + 1);
+            for (var index = first; index < last; index++)
+            {
+                if (!source.TryGetEntry(index, out var entry)) continue;
+                var y = contentY + index * rowHeight;
+                if ((index & 1) != 0)
+                {
+                    _native.DrawFilledRect(contentX, y, contentX + rect.Width, y + rowHeight, Theme.PanelRaised, 0);
+                }
+                _native.DrawFilledRect(contentX + 4, y + 5, contentX + 7, y + rowHeight - 5, LogColor(entry.Level), 2);
+                _native.DrawText(contentX + 13, y + 4, Theme.Text, cache.Text(entry));
+            }
+        }
+        _native.EndVirtualList();
+    }
+
+    private uint LogColor(DuiLogLevel level)
+    {
+        switch (level)
+        {
+            case DuiLogLevel.Error: return Theme.Error;
+            case DuiLogLevel.Warning: return DuiTheme.Color(255, 190, 80, 255);
+            case DuiLogLevel.Trace: return Theme.MutedText;
+            default: return Theme.Accent;
+        }
+    }
+
     private void DrawFieldLabel(UiNode node, DuiRect rect, bool disabled)
     {
         var label = DuiValue.ToText(node.GetProperty("label"));
@@ -869,6 +1010,40 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         public void Add(string value)
         {
             if (Values.Add(value)) OrderedValues.Add(value);
+        }
+    }
+
+    private sealed class LogRenderCache : IDisposable
+    {
+        private readonly Dictionary<long, DuiUtf8String> _text =
+            new Dictionary<long, DuiUtf8String>();
+
+        public LogRenderCache(IDuiLogSource source) => Source = source;
+        public IDuiLogSource Source { get; }
+        public int Version { get; set; } = -1;
+
+        public DuiUtf8String Text(DuiLogEntry entry)
+        {
+            if (!_text.TryGetValue(entry.Id, out var value))
+            {
+                value = new DuiUtf8String(entry.Message);
+                _text.Add(entry.Id, value);
+            }
+            return value;
+        }
+
+        public void Trim(int sourceCount)
+        {
+            if (_text.Count <= sourceCount + 32) return;
+            Clear();
+        }
+
+        public void Dispose() => Clear();
+
+        private void Clear()
+        {
+            foreach (var value in _text.Values) value.Dispose();
+            _text.Clear();
         }
     }
 }

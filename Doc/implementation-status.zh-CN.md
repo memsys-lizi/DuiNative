@@ -15,12 +15,13 @@
 - `Button`、`Toggle`、`Slider`、`NumberInput`、`Select`、`ColorPicker` 的原生交互，以及所有这些基础控件的 `disabled` 行为。
 - `RangeSlider`、`MultiSelect` 的原生交互，以及 `Progress`、`Spinner` 的正式状态展示。
 - 受 C# 状态控制的可折叠 `Section` / `NavigationGroup`、居中遮罩 `Dialog` 和右上角堆叠 `Toast`；浮层不会占用正文布局空间。
+- 固定容量 `DuiPlotBuffer` / `DuiLogBuffer`、自定义高频数据源接口、直接绘制的 `Plot` 和只读取可见行的 `LogViewer`。
 - CLI、MSBuild、LSP、VS Code 扩展源码、Rider 插件源码、三平台 CI 和 SBOM 生成。
 
 ## 仍必须完成后才能发布 1.0.0
 
 - `<VirtualList>` 在 ADOFAI 中的滚动、裁剪、输入和长期内存实机验收，以及嵌套列表和列表项内部信号的完整传播。
-- 其余正式组件的交互、对话框焦点循环与 Escape 操作、键盘导航与无障碍状态、动画、图表和高频原生数据源。
+- 其余正式组件的交互、对话框焦点循环与 Escape 操作、键盘导航与无障碍状态、动画、多曲线/提示/搜索等高级数据功能和按键显示专用数据源。
 - 中文输入法尚未确认的组合文本、新 Input System、手柄、剪贴板跨平台实测及通用输入拦截。
 - Built-in/URP/HDRP 三套真实背景模糊与安全退化的完整矩阵。
 - 多 Mod 注册、卸载、字体/纹理共享、错误隔离和大版本并存压力测试。

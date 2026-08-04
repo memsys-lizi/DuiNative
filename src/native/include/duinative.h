@@ -73,6 +73,7 @@ DUINATIVE_API uint8_t dui_virtual_list_begin(
     float* content_y,
     float* scroll_y);
 DUINATIVE_API void dui_virtual_list_end(void);
+DUINATIVE_API void dui_virtual_list_scroll_to_bottom(void);
 DUINATIVE_API void dui_set_cursor(float x, float y);
 DUINATIVE_API void dui_push_id(int32_t id);
 DUINATIVE_API void dui_pop_id(void);

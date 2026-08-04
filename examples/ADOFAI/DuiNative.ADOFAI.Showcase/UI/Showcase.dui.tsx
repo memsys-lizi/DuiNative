@@ -6,9 +6,11 @@ import {
   For,
   If,
   MultiSelect,
+  LogViewer,
   NumberInput,
   Page,
   Progress,
+  Plot,
   RangeSlider,
   SearchBar,
   Select,
@@ -25,6 +27,8 @@ import {
   css,
   defineView,
   type DuiCommand,
+  type DuiLogSource,
+  type DuiPlotSource,
 } from "@duinative/native";
 
 interface ShowcaseModel {
@@ -40,6 +44,9 @@ interface ShowcaseModel {
   readonly loadProgress: number;
   readonly dialogOpen: boolean;
   readonly toastVisible: boolean;
+  readonly telemetryOpen: boolean;
+  readonly frameTimes: DuiPlotSource;
+  readonly runtimeLogs: DuiLogSource;
   readonly status: string;
   readonly metrics: readonly Readonly<{
     id: number;
@@ -66,6 +73,7 @@ interface ShowcaseCommands {
   readonly closeDialog: DuiCommand<readonly []>;
   readonly showToast: DuiCommand<readonly []>;
   readonly dismissToast: DuiCommand<readonly []>;
+  readonly setTelemetryOpen: DuiCommand<readonly [value: boolean]>;
   readonly exportConfiguration: DuiCommand<readonly []>;
 }
 
@@ -215,6 +223,16 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
           >
             {(entry) => <Text value={entry.message} />}
           </VirtualList>
+        </Section>
+
+        <Section
+          title="高频数据源"
+          collapsible
+          open={model.telemetryOpen}
+          onOpenChange={command.setTelemetryOpen}
+        >
+          <Plot label="最近 240 帧耗时（毫秒）" height={150} source={model.frameTimes} />
+          <LogViewer height={180} rowHeight={24} follow source={model.runtimeLogs} />
         </Section>
 
         <StatusBar>

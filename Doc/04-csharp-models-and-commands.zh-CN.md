@@ -60,6 +60,34 @@ public DuiList<PlayerRow> Players { get; } = new();
 
 C# 生成器会为 `id` 和 `name` 生成直接读取分支，不在每帧使用反射。添加、删除、移动、替换和 `Reset` 会通知页面。`<VirtualList>` 会只保留可见行及少量缓冲行；列表项内部信号的单独订阅和嵌套列表仍未完成。
 
+## 高频曲线和日志
+
+普通列表适合设置项和数据表，但帧耗时或运行日志会不断追加。把每个点都做成 TSX 节点既浪费内存，也增加布局工作。DuiNative 因此提供固定容量的数据缓冲区：
+
+```csharp
+[DuiValue]
+public DuiPlotBuffer FrameTimes { get; } = new(240);
+
+[DuiValue]
+public DuiLogBuffer RuntimeLogs { get; } = new(500);
+
+public void RecordFrame(float milliseconds)
+{
+    FrameTimes.Add(milliseconds);
+}
+
+public void ReportError(string message)
+{
+    RuntimeLogs.Add(message, DuiLogLevel.Error);
+}
+```
+
+容量满后，最旧的数据会被覆盖，数组不会无限增长。绘制曲线时只读取数字；绘制日志时只读取滚动区域里看得到的行。稳定显示时不会把整份日志反复转成新字符串。
+
+这两个缓冲区应当在 Unity 更新和 UI 绘制所在的同一个线程里修改。它们没有在每次写入时加锁，因为锁会影响高频采样；如果数据来自后台线程，请先由 Mod 自己把数据安全地转交到 Unity 主线程。
+
+开发者也可以自己实现 `IDuiPlotSource` 或 `IDuiLogSource`，例如直接读取游戏已有的环形缓冲区，而不必再复制一份数据。每次内容变化时增加 `Version`，绘制器就能判断日志是否需要跟随到底部。
+
 ## 为什么不每帧使用字符串查找
 
 C# 生成器会根据 `[DuiModel]`、`[DuiValue]` 和 `[DuiCommand]` 生成直接调用代码，同时生成 TSX 需要的 `.d.ts` 数据说明。运行时因此不必每帧拿着属性名字去反复搜索 C# 对象。

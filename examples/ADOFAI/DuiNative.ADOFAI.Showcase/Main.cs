@@ -23,6 +23,7 @@ public static class Main
             host.RuntimeFailed += exception => modEntry.Logger.Error("DuiNative runtime update failed; the previous UI tree was kept: " + exception.Message);
             host.OpenFile(viewPath, adapter, true);
             modEntry.OnToggle = OnToggle;
+            modEntry.OnUpdate = OnUpdate;
             modEntry.Logger.Log("DuiNative Showcase loaded. Press F8 to open or close it.");
             return true;
         }
@@ -42,5 +43,13 @@ public static class Main
         }
 
         return true;
+    }
+
+    private static void OnUpdate(UnityModManager.ModEntry modEntry, float deltaTime)
+    {
+        if (DuiUnityHostBehaviour.Instance?.IsOpen == true)
+        {
+            _model?.RecordFrame(deltaTime * 1000f);
+        }
     }
 }

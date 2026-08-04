@@ -191,6 +191,8 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
             case "SearchBar":
             case "Progress":
             case "Spinner":
+            case "Plot":
+            case "LogViewer":
             case "VirtualList":
                 return true;
             default:
@@ -201,6 +203,8 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
     private static float DefaultControlHeight(string type) =>
         type == "Text" || type == "Value" ? 24 :
         type == "Progress" ? 28 :
+        type == "Plot" ? 160 :
+        type == "LogViewer" ? 220 :
         type == "VirtualList" ? 300 : 36;
 
     private static float DefaultGap(string type)

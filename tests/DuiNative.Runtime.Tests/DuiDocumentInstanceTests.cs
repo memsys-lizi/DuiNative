@@ -61,6 +61,31 @@ public sealed class DuiDocumentInstanceTests
     }
 
     [Fact]
+    public void RealtimeBuffersStayBoundedAndKeepNewestValues()
+    {
+        var plot = new DuiPlotBuffer(3);
+        plot.Add(10);
+        plot.Add(20);
+        plot.Add(30);
+        plot.Add(40);
+        Assert.Equal(3, plot.Count);
+        Assert.True(plot.TryGetPoint(0, out _, out var oldestPoint));
+        Assert.True(plot.TryGetPoint(2, out _, out var newestPoint));
+        Assert.Equal(20, oldestPoint);
+        Assert.Equal(40, newestPoint);
+
+        var log = new DuiLogBuffer(2);
+        log.Add("第一条");
+        log.Add("第二条", DuiLogLevel.Warning);
+        log.Add("第三条", DuiLogLevel.Error);
+        Assert.Equal(2, log.Count);
+        Assert.True(log.TryGetEntry(0, out var oldestLog));
+        Assert.True(log.TryGetEntry(1, out var newestLog));
+        Assert.Equal("第二条", oldestLog.Message);
+        Assert.Equal(DuiLogLevel.Error, newestLog.Level);
+    }
+
+    [Fact]
     public void OnlyReevaluatesBindingsDependingOnChangedValue()
     {
         using var stream = FixtureData.OpenValid();
