@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { copyFile, mkdir, readFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rename, unlink } from "node:fs/promises";
 import path from "node:path";
 import { buildProject, loadConfig } from "./project.js";
 import { createDuiPack } from "./pack.js";
@@ -91,6 +91,7 @@ try {
 }
 
 async function runDev(project: string, copyTo?: string): Promise<void> {
+  const config = await loadConfig(project);
   let building = false;
   let requested = true;
   const compile = async (): Promise<void> => {
@@ -106,7 +107,13 @@ async function runDev(project: string, copyTo?: string): Promise<void> {
         if (copyTo) {
           const target = path.resolve(copyTo);
           await mkdir(target, { recursive: true });
-          for (const output of outputs) await copyFile(output, path.join(target, path.basename(output)));
+          for (const output of outputs) {
+            const relative = path.relative(config.outDir, output);
+            if (relative.startsWith("..") || path.isAbsolute(relative)) {
+              throw new Error(`DUI0003: 编译输出不在 outDir 中：${output}`);
+            }
+            await atomicCopy(output, path.join(target, relative));
+          }
         }
         process.stdout.write(`[${new Date().toLocaleTimeString()}] built ${outputs.length} view(s)\n`);
       } catch (error) {
@@ -123,6 +130,18 @@ async function runDev(project: string, copyTo?: string): Promise<void> {
     }
   });
   process.stdout.write("Watching DuiNative sources. Press Ctrl+C to stop.\n");
+}
+
+async function atomicCopy(source: string, destination: string): Promise<void> {
+  await mkdir(path.dirname(destination), { recursive: true });
+  const temporary = `${destination}.${process.pid}.tmp`;
+  try {
+    await copyFile(source, temporary);
+    await rename(temporary, destination);
+  } catch (error) {
+    try { await unlink(temporary); } catch { /* The temporary file may not exist. */ }
+    throw error;
+  }
 }
 
 async function runDoctor(project: string): Promise<void> {

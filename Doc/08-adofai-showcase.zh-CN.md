@@ -46,6 +46,16 @@ powershell -File eng/package-adofai.ps1 -Configuration Release -DeployMod
 powershell -File eng/package-adofai.ps1 -Configuration Release -DeployMod -AutoLaunchGame
 ```
 
+## 开发时连续修改 TSX
+
+Showcase 已安装后，在仓库根目录运行：
+
+```powershell
+powershell -File eng/dev-adofai-ui.ps1
+```
+
+这个窗口保持开启。此后保存 `UI/Showcase.dui.tsx`，工具会编译成功后再安全替换游戏正在读取的 `.duib`。有语法错误时只在终端显示错误，游戏里的旧页面不会被破坏。脚本不会代替开发者启动游戏。
+
 脚本只操作 `Mods/DuiNative.Host.v1` 和 `Mods/DuiNative.ADOFAI.Showcase`，不会清理整个 Mods 目录。
 
 ## 当前操作

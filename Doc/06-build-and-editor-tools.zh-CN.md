@@ -12,7 +12,7 @@
 | `dui pack [文件]` | 编译并生成 `.duipack` |
 | `dui dev` | 监听保存并增量重建 |
 | `dui inspect 文件.duib` | 以可读形式查看二进制 UI 内容 |
-| `dui preview 文件.duib` | 启动当前开发预览入口 |
+| `dui preview 文件.duib` | 可选的结构查看入口；不是 1.0.0 所需流程 |
 | `dui generate-model` | 从 C# 模型清单生成 TSX 数据说明 |
 | `dui lsp` | 给编辑器插件提供专属错误和位置 |
 
@@ -26,7 +26,21 @@
 pnpm exec dui dev --copy-to "游戏 Mods 目录/你的Mod/UI"
 ```
 
-保存 TSX 或 `.dui.css` 后重新构建。编译失败不会覆盖游戏中上一份可用页面。当前 ADOFAI 宿主可轮询外部 `.duib`；通用多页面热更新协议和预览器体验还会继续完善。
+保存 TSX 或 `.dui.css` 后重新构建。新文件会先完整复制到临时位置，再一次性替换游戏中的文件；编译或复制失败不会覆盖上一份可用页面。子目录会原样保留，不会因为两个页面同名而互相覆盖。
+
+在本仓库开发 ADOFAI Showcase 时，直接使用：
+
+```powershell
+powershell -File eng/dev-adofai-ui.ps1
+```
+
+第一次尚未安装宿主和 Showcase 时使用：
+
+```powershell
+powershell -File eng/dev-adofai-ui.ps1 -DeployOnce
+```
+
+`-DeployOnce` 只部署，不启动游戏。脚本开始监听后，开发者自己打开游戏，之后保存 `Showcase.dui.tsx` 即可在游戏中看到热更新。
 
 ## MSBuild
 
@@ -38,5 +52,4 @@ pnpm exec dui dev --copy-to "游戏 Mods 目录/你的Mod/UI"
 - Rider：已有插件源码，完整安装包和真实 IDE 验收仍在计划中。
 - Visual Studio：通过 TypeScript 和 MSBuild 标准文件、行、列错误接入；专用扩展不作为当前前置条件。
 
-VS Code 插件负责 DuiNative 专属规则、构建和预览入口；标签参数、跳转和重命名主要由项目安装的 TypeScript 说明提供。
-
+VS Code 插件负责 DuiNative 专属规则和构建入口；标签参数、跳转和重命名主要由项目安装的 TypeScript 说明提供。开发者查看最终界面时直接使用游戏内热更新，不需要独立预览器。
