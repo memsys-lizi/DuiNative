@@ -9,13 +9,13 @@ TSX 只是更容易阅读的“界面图纸”。编译器读取标签、属性�
 ```tsx
 export default defineView<SettingsModel, SettingsCommands>(
   ({ model, command, local }) => (
-    <Page title={model.title}>
+    <Column class="page">
       <Toggle
         label="启用功能"
         checked={model.enabled}
         onChange={command.setEnabled}
       />
-    </Page>
+    </Column>
   ),
 );
 ```
@@ -35,7 +35,7 @@ const page = local.number("page", 1);
 第一个参数是稳定名称，第二个参数是初始值。读取使用 `.value`，修改交给 `.set`：
 
 ```tsx
-<SearchBar value={search.value} onChange={search.set} />
+<TextInput value={search.value} onChange={search.set} />
 ```
 
 ## 当前允许的表达式
@@ -63,9 +63,8 @@ const page = local.number("page", 1);
 - `<If>`：条件变化后会同时更新绘制和布局，隐藏分支不占空间。
 - `<For>`：可读取 C# `DuiList<T>`，根据 `key` 增删、换序并复用已有 UI 节点；列表项属性由 C# 生成代码直接读取。
 - `<Switch>` / `<Case>`：根据值选择唯一匹配分支；支持一个 `default` 分支，错误结构会在编译时拒绝。
-- `<VirtualList>`：根据滚动位置只创建可见行及上下各两行缓冲；离屏节点会被回收，滚动内容总高度仍按完整数据量计算。
 
-当前不要使用嵌套 `<For>`，也不要依赖列表项内部 `DuiSignal<T>` 自动刷新；这两项仍需补齐。`<VirtualList>` 已通过 100 项自动范围测试，但 ADOFAI 的真实滚轮、裁剪和长时间滚动仍待人工验收。
+当前不要使用嵌套 `<For>`，也不要依赖列表项内部 `DuiSignal<T>` 自动刷新；这两项仍需补齐。
 
 动态列表示例：
 
@@ -77,21 +76,6 @@ const page = local.number("page", 1);
 
 `key` 必须在同一列表内唯一且不能是空值。排序改变时，相同 key 的控件身份和局部交互状态会保留；重复 key 会被运行时安全拒绝，不会用半更新的树替换旧结构。
 
-虚拟列表示例：
+## 复杂界面怎么复用
 
-```tsx
-<VirtualList
-  source={model.logs}
-  key="id"
-  estimatedRowHeight={30}
-  height={240}
->
-  {(entry) => <Text value={entry.message} />}
-</VirtualList>
-```
-
-每项必须只有一个根元素。`estimatedRowHeight` 是每行用于滚动计算的固定高度；当前不支持同一虚拟列表中每行高度不同。
-
-## 可复用组件
-
-`defineComponent<TProps>()` 已提供作者接口，但组件展开、错误定位和样式隔离仍需继续完善。当前建议先用小型、无副作用的展示组件，复杂业务继续放在 C#。
+当前稳定版建议直接把 `Row`、`Column`、`Section` 和基础控件组合起来。主分支不会自动执行任意 TSX 函数，也不会把它们当作玩家端脚本；需要重复的布局可以复制成一个小片段。高层组件实验分支会继续研究更完整的组件展开方式。

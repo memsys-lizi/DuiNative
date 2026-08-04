@@ -61,6 +61,6 @@ var registration = host.RegisterInputBlocker(new MyGameInputBlocker());
 
 ## 输入和渲染现状
 
-当前链路已覆盖旧 Input API 的基础鼠标、键盘、滚轮、修饰键和 UTF-8 文本，并通过 Unity 动态网格提交 Dear ImGui 绘制结果。中文字体可从系统字体加载，`TextInput` / `SearchBar` 已能进行原生文本编辑。
+当前链路已覆盖旧 Input API 的基础鼠标、键盘、滚轮、修饰键和 UTF-8 文本，并通过 Unity 动态网格提交 Dear ImGui 绘制结果。中文字体可从系统字体加载，`TextInput` 已能进行原生文本编辑。
 
 Windows 剪贴板、旧输入和 ADOFAI 游戏输入阻止已经接入。中文输入法正在输入但尚未确认的拼音显示和手柄仍需收尾。新 Input System、跨平台剪贴板以及 URP/HDRP 专用模糊不再是 1.0.0 的门槛。

@@ -394,9 +394,8 @@ Write-Utf8File 'AdoFaiInputPatches.cs' ($inputTemplate.Replace('__NAMESPACE__', 
 
 Write-Utf8File 'UI\Main.dui.tsx' @'
 import {
-  AppShell,
   Button,
-  Page,
+  Column,
   Section,
   Text,
   Toggle,
@@ -415,15 +414,13 @@ interface ModCommands {
 }
 
 export default defineView<ModModel, ModCommands>(({ model, command }) => (
-  <AppShell>
-    <Page title="我的 DuiNative Mod">
-      <Section title="最小示例">
-        <Text value={model.status} />
-        <Toggle label="启用功能" value={model.enabled} onChange={command.setEnabled} />
-        <Button text="调用 C#" onClick={command.sayHello} />
-      </Section>
-    </Page>
-  </AppShell>
+  <Column class="page">
+    <Section title="最小示例">
+      <Text value={model.status} />
+      <Toggle label="启用功能" value={model.enabled} onChange={command.setEnabled} />
+      <Button text="调用 C#" onClick={command.sayHello} />
+    </Section>
+  </Column>
 ));
 '@
 

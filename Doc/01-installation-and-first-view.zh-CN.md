@@ -72,7 +72,7 @@ code .
 `UI/Main.dui.tsx`：
 
 ```tsx
-import { Button, Page, Section, Text, defineView } from "@duinative/native";
+import { Button, Column, Section, Text, defineView } from "@duinative/native";
 
 interface MainModel {
   readonly title: string;
@@ -83,12 +83,12 @@ interface MainCommands {
 }
 
 export default defineView<MainModel, MainCommands>(({ model, command }) => (
-  <Page title={model.title}>
+  <Column class="page">
     <Section title="示例">
       <Text value="这段文字最终不会以 JavaScript 形式进入游戏。" />
       <Button text="关闭" onClick={command.close} />
     </Section>
-  </Page>
+  </Column>
 ));
 ```
 

@@ -4,6 +4,8 @@ DuiNative 是面向 Unity Mono 游戏 Mod 的声明式 UI 框架。开发者用 
 
 当前仓库版本为 `1.0.0`。Windows x64 Unity Mono 开发链路已经稳定；后续新增平台和工具不会改变这一版本已经发布的接口。
 
+主分支是精简的 DuiNative Core，提供基础布局和控件；高层表格、图表、日志、菜单等完整实现保存在 `experimental/advanced-components` 分支。
+
 ## 开发环境
 
 - .NET SDK 10.0.302

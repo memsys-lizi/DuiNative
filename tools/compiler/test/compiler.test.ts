@@ -11,23 +11,21 @@ import { DUI_TOOL_VERSION } from "../src/version.js";
 
 test("compiles TSX, local state, bindings and CSS", () => {
   const result = compileDuiSource(`
-    import { AppShell, Page, Section, Toggle, defineView, css } from "@duinative/native";
+    import { Column, Section, Toggle, defineView, css } from "@duinative/native";
     export default defineView(({ model, command, local }) => {
       const advanced = local.boolean("advanced", false);
       return (
-        <AppShell>
-          <Page title={model.title}>
-            <Section title="设置">
-              <Toggle label="启用" value={model.enabled} onChange={command.setEnabled} />
-              <Toggle label="高级" value={advanced.value} onChange={advanced.set} />
-            </Section>
-          </Page>
-        </AppShell>
+        <Column>
+          <Section title="设置">
+            <Toggle label="启用" value={model.enabled} onChange={command.setEnabled} />
+            <Toggle label="高级" value={advanced.value} onChange={advanced.set} />
+          </Section>
+        </Column>
       );
     });
     export const style = css\`.x { color: #63e6c2; padding: 8px; }\`;
   `);
-  assert.equal(result.document.nodes.length, 5);
+  assert.equal(result.document.nodes.length, 4);
   assert.equal(result.document.localStates[0]?.key, "advanced");
   assert.equal(result.document.styles[0]?.selector, ".x");
   const roundTrip = readDuib(writeDuib(result.document));
@@ -37,10 +35,10 @@ test("compiles TSX, local state, bindings and CSS", () => {
 test("rejects arbitrary runtime loops", () => {
   assert.throws(
     () => compileDuiSource(`
-      import { Page, defineView } from "@duinative/native";
+      import { Column, defineView } from "@duinative/native";
       export default defineView(() => {
         for (;;) break;
-        return <Page title="x" />;
+        return <Column />;
       });
     `),
     (error) => error instanceof DuiCompileError &&
@@ -78,34 +76,17 @@ test("compiles Switch cases and records complete list template scope", () => {
   assert.equal(itemText.properties[0]?.value.kind, "binding");
 });
 
-test("compiles menus, empty states, and table sorting contracts", () => {
+test("compiles basic composition and list contracts", () => {
   const result = compileDuiSource(`
-    import { ContextMenu, EmptyState, LogViewer, Plot, Table, defineView } from "@duinative/native";
-    export default defineView(({ model, command, local }) => (
-      <ContextMenu
-        items={[{ id: "open", label: "打开", shortcut: "Enter" }]}
-        onSelect={command.runMenuAction}
-      >
-        <EmptyState title="没有内容" actionText="创建" onAction={command.create} />
-        <Table
-          source={model.rows}
-          rowKey="id"
-          sortKey={model.sortKey}
-          sortDirection={model.sortDirection}
-          onSort={command.sortRows}
-          onCellChange={command.setCell}
-          onColumnResize={command.resizeColumn}
-          columns={[{ key: "name", label: "名称", sortable: true, resizable: true, editable: "text" }]}
-        />
-        <Plot source={model.multiPlot} />
-        <LogViewer source={model.logs} filter={model.logSearch} levels={["warning", "error"]} showCopy />
-      </ContextMenu>
+    import { For, Row, Text, defineView } from "@duinative/native";
+    export default defineView(({ model }) => (
+      <For each={model.rows} key="id">
+        {(row) => <Row><Text value={row.name} /></Row>}
+      </For>
     ));
   `);
-  assert.ok(result.document.nodes.some((node) => node.type === "ContextMenu"));
-  assert.ok(result.document.nodes.some((node) => node.type === "EmptyState"));
-  const table = result.document.nodes.find((node) => node.type === "Table");
-  assert.equal(table?.properties.find((property) => property.name === "sortKey")?.value.kind, "binding");
+  assert.ok(result.document.nodes.some((node) => node.type === "For"));
+  assert.ok(result.document.nodes.some((node) => node.type === "Text"));
 });
 
 test("rejects malformed structural controls", () => {
@@ -129,8 +110,8 @@ test("rejects malformed structural controls", () => {
 
 test("detects tampered binary chunks", () => {
   const result = compileDuiSource(`
-    import { Page, defineView } from "@duinative/native";
-    export default defineView(() => <Page title="hello" />);
+    import { Column, defineView } from "@duinative/native";
+    export default defineView(() => <Column />);
   `);
   const bytes = writeDuib(result.document);
   bytes[bytes.length - 1] = (bytes[bytes.length - 1] ?? 0) ^ 0xff;
@@ -139,8 +120,8 @@ test("detects tampered binary chunks", () => {
 
 test("rejects a view compiled for a different runtime API", () => {
   const result = compileDuiSource(`
-    import { Page, defineView } from "@duinative/native";
-    export default defineView(() => <Page title="hello" />);
+    import { Column, defineView } from "@duinative/native";
+    export default defineView(() => <Column />);
   `);
   const bytes = writeDuib(result.document);
   bytes[6] = 2;

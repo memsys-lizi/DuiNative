@@ -6,9 +6,8 @@ export async function createProject(directory: string): Promise<void> {
   const root = path.resolve(directory);
   await initializeProject(root, true);
   await writeNew(path.join(root, "UI", "Main.dui.tsx"), `import {
-  AppShell,
   Button,
-  Page,
+  Column,
   Section,
   Text,
   defineView,
@@ -23,14 +22,12 @@ interface MainCommands {
 }
 
 export default defineView<MainModel, MainCommands>(({ model, command }) => (
-  <AppShell>
-    <Page title={model.title}>
-      <Section title="DuiNative">
-        <Text value="界面已经由 TSX 编译为原生 DUI 文件。" />
-        <Button text="关闭" onClick={command.close} />
-      </Section>
-    </Page>
-  </AppShell>
+  <Column class="page">
+    <Section title={model.title}>
+      <Text value="界面已经由 TSX 编译为原生 DUI 文件。" />
+      <Button text="关闭" onClick={command.close} />
+    </Section>
+  </Column>
 ));
 `);
 }
