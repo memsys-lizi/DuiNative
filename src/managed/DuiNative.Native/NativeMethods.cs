@@ -150,6 +150,9 @@ internal static class NativeMethods
     internal static extern byte dui_mouse_double_clicked(int button);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_key_pressed(int key, byte repeat);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void dui_mouse_position(out float x, out float y);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]

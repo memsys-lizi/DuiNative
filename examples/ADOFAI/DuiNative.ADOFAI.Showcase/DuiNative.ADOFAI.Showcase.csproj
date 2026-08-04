@@ -19,6 +19,7 @@
       OutputItemType="Analyzer"
       ReferenceOutputAssembly="false" />
     <Reference Include="UnityModManager" HintPath="$(UnityModManagerDir)\UnityModManager.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(UnityModManagerDir)\0Harmony.dll" Private="false" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(UnityManagedDir)\UnityEngine.CoreModule.dll" Private="false" />
   </ItemGroup>
   <ItemGroup>

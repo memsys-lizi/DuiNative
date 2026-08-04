@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using DuiNative.Binary;
 using DuiNative.Contracts;
@@ -23,12 +24,17 @@ public sealed class DuiUnityHostBehaviour : MonoBehaviour
     private string? _sourcePath;
     private DateTime _sourceWriteUtc;
     private float _nextHotReloadPoll;
+    private readonly List<IDuiGameInputBlocker> _inputBlockers = new List<IDuiGameInputBlocker>();
+    private bool _lastMouseBlocked;
+    private bool _lastKeyboardBlocked;
 
     public static DuiUnityHostBehaviour? Instance { get; private set; }
     public bool IsOpen { get; private set; }
     public bool CapturesMouse => IsOpen && (_native?.WantsCaptureMouse ?? false);
     public bool CapturesKeyboard => IsOpen &&
         ((_native?.WantsCaptureKeyboard ?? false) || (_native?.KeyCaptureActive ?? false));
+    public bool BlockGameInputWhileOpen { get; set; } = true;
+    public bool BlocksGameInput => IsOpen && BlockGameInputWhileOpen;
     public event Action<string>? HotReloaded;
     public event Action<Exception>? HotReloadFailed;
     public event Action<Exception>? RuntimeFailed;
@@ -60,6 +66,7 @@ public sealed class DuiUnityHostBehaviour : MonoBehaviour
         _layout = new DuiYogaLayoutEngine();
         _componentRenderer = new DuiImGuiRenderer(_document, _native!);
         IsOpen = true;
+        NotifyInputBlockers();
     }
 
     public void OpenFile(string path, IDuiModelAdapter model, bool hotReload = true)
@@ -88,6 +95,19 @@ public sealed class DuiUnityHostBehaviour : MonoBehaviour
             _drawRenderer?.Clear();
             _native?.ResetInput();
         }
+        NotifyInputBlockers();
+    }
+
+    public IDisposable RegisterInputBlocker(IDuiGameInputBlocker blocker)
+    {
+        if (blocker == null) throw new ArgumentNullException(nameof(blocker));
+        if (!_inputBlockers.Contains(blocker)) _inputBlockers.Add(blocker);
+        NotifyInputBlocker(blocker, true);
+        return new DuiInputBlockerRegistration(() =>
+        {
+            blocker.SetBlocked(false, false);
+            _inputBlockers.Remove(blocker);
+        });
     }
 
     private void Initialize()
@@ -127,6 +147,7 @@ public sealed class DuiUnityHostBehaviour : MonoBehaviour
                 _document.Roots,
                 new DuiRenderContext(Screen.width, Screen.height, Time.unscaledDeltaTime, 1));
             _drawRenderer!.Update(Screen.width, Screen.height);
+            NotifyInputBlockers();
         }
         catch (Exception exception)
         {
@@ -205,5 +226,31 @@ public sealed class DuiUnityHostBehaviour : MonoBehaviour
         _model = null;
         _sourcePath = null;
         _sourceWriteUtc = default;
+        NotifyInputBlockers();
+    }
+
+    private void NotifyInputBlockers()
+    {
+        var blockMouse = IsOpen && (BlockGameInputWhileOpen || CapturesMouse);
+        var blockKeyboard = IsOpen && (BlockGameInputWhileOpen || CapturesKeyboard);
+        if (blockMouse == _lastMouseBlocked && blockKeyboard == _lastKeyboardBlocked) return;
+        _lastMouseBlocked = blockMouse;
+        _lastKeyboardBlocked = blockKeyboard;
+        foreach (var blocker in _inputBlockers) NotifyInputBlocker(blocker, false);
+    }
+
+    private void NotifyInputBlocker(IDuiGameInputBlocker blocker, bool force)
+    {
+        try
+        {
+            blocker.SetBlocked(
+                IsOpen && (BlockGameInputWhileOpen || CapturesMouse),
+                IsOpen && (BlockGameInputWhileOpen || CapturesKeyboard));
+        }
+        catch (Exception exception)
+        {
+            if (force) throw;
+            RuntimeFailed?.Invoke(exception);
+        }
     }
 }

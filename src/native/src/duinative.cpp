@@ -371,6 +371,11 @@ uint8_t dui_mouse_double_clicked(int32_t button) {
     return ImGui::IsMouseDoubleClicked(button) ? 1 : 0;
 }
 
+uint8_t dui_key_pressed(int32_t imgui_key, uint8_t repeat) {
+    if (imgui_key < ImGuiKey_NamedKey_BEGIN || imgui_key >= ImGuiKey_NamedKey_END) return 0;
+    return ImGui::IsKeyPressed(static_cast<ImGuiKey>(imgui_key), repeat != 0) ? 1 : 0;
+}
+
 void dui_mouse_position(float* x, float* y) {
     const auto position = ImGui::GetMousePos();
     if (x != nullptr) *x = position.x;

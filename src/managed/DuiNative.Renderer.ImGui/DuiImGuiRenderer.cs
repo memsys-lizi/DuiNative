@@ -46,6 +46,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
     private int _keyCaptureNodeId = -1;
     private string? _pendingTooltipText;
     private DuiRect _pendingTooltipTarget;
+    private UiNode? _activeModal;
 
     public DuiImGuiRenderer(
         DuiDocumentInstance instance,
@@ -70,14 +71,17 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         _viewportWidth = context.Width;
         _viewportHeight = context.Height;
         _pendingTooltipText = null;
+        _activeModal = FindLastVisibleDialog(roots);
         _native.BeginFrame(context.Width, context.Height, context.DeltaTime, context.Scale);
         if (_native.BeginSurface(_surfaceId, 0, 0, context.Width, context.Height))
         {
             _native.DrawFilledRect(0, 0, context.Width, context.Height, Theme.Backdrop, 0);
+            if (_activeModal != null) _native.BeginDisabled(true);
             foreach (var root in roots)
             {
                 RenderNode(root);
             }
+            if (_activeModal != null) _native.EndDisabled();
             var toastIndex = 0;
             foreach (var root in roots)
             {
@@ -280,7 +284,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             RenderNode(child, offsetX, offsetY);
         }
 
-        if (node.Type == "ContextMenu" &&
+        if (_activeModal == null && node.Type == "ContextMenu" &&
             _native.IsMouseHovering(rect.X, rect.Y, rect.Right, rect.Bottom) &&
             _native.IsMouseClicked(1))
         {
@@ -288,7 +292,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             _contextMenus[node.Id] = new ContextMenuState(mouseX, mouseY);
         }
 
-        if (node.Type == "Tooltip" && _native.IsMouseHovering(rect.X, rect.Y, rect.Right, rect.Bottom))
+        if (_activeModal == null && node.Type == "Tooltip" &&
+            _native.IsMouseHovering(rect.X, rect.Y, rect.Right, rect.Bottom))
         {
             _pendingTooltipText = DuiValue.ToText(node.GetProperty("text"));
             _pendingTooltipTarget = rect;
@@ -302,7 +307,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
     {
         if (node.Type == "Dialog")
         {
-            RenderDialog(node);
+            if (ReferenceEquals(node, _activeModal)) RenderDialog(node);
             return;
         }
         if (node.Type == "Toast")
@@ -312,7 +317,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         }
         if (node.Type == "ContextMenu")
         {
-            RenderContextMenu(node);
+            if (_activeModal == null) RenderContextMenu(node);
         }
         foreach (var child in node.Children) RenderOverlayTree(child, ref toastIndex);
     }
@@ -329,10 +334,9 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
 
         _native.PushId(node.Id);
         _native.DrawFilledRect(0, 0, _viewportWidth, _viewportHeight, DuiTheme.Color(0, 0, 0, 150), 0);
-        _native.PushId(-1);
-        _native.SetCursor(0, 0);
-        var backdropClicked = _native.InvisibleButton(NodeId(node.Id), _viewportWidth, _viewportHeight);
-        _native.PopId();
+        var closeOnBackdrop = DuiValue.ToBoolean(node.GetProperty("closeOnBackdrop"));
+        var backdropClicked = closeOnBackdrop && _native.IsMouseClicked(0) &&
+            !_native.IsMouseHovering(x, y, x + width, y + height);
         _native.DrawFilledRect(x, y, x + width, y + height, Theme.Panel, Theme.Radius + 2);
         _native.DrawRect(x, y, x + width, y + height, Theme.BorderHover, Theme.Radius + 2, 1);
 
@@ -347,11 +351,25 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         _native.PopId();
 
         foreach (var child in node.Children) RenderNode(child, offsetX, offsetY);
-        if (closeClicked || (backdropClicked && DuiValue.ToBoolean(node.GetProperty("closeOnBackdrop"))))
+        if (closeClicked || backdropClicked || _native.IsKeyPressed(526))
         {
             _instance.Invoke(node, "onClose");
         }
         _native.PopId();
+    }
+
+    private static UiNode? FindLastVisibleDialog(IReadOnlyList<UiNode> roots)
+    {
+        UiNode? result = null;
+        foreach (var root in roots) FindLastVisibleDialog(root, ref result);
+        return result;
+    }
+
+    private static void FindLastVisibleDialog(UiNode node, ref UiNode? result)
+    {
+        if (!IsVisible(node)) return;
+        if (node.Type == "Dialog") result = node;
+        foreach (var child in node.Children) FindLastVisibleDialog(child, ref result);
     }
 
     private void RenderToast(UiNode node, int index)
@@ -1385,6 +1403,11 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
     private void RenderContextMenu(UiNode node)
     {
         if (!_contextMenus.TryGetValue(node.Id, out var state)) return;
+        if (_native.IsKeyPressed(526))
+        {
+            _contextMenus.Remove(node.Id);
+            return;
+        }
         var items = MenuItemsOf(node);
         if (items.Items.Count == 0)
         {

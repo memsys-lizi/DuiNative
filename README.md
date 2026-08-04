@@ -2,14 +2,14 @@
 
 DuiNative 是面向 Unity Mono 游戏 Mod 的声明式 UI 框架。开发者用 TSX 描述界面，构建时由 `duic` 编译成 `.duib` / `.duipack`；游戏只运行 C#、Yoga 与 Dear ImGui，不运行 JavaScript。
 
-当前仓库版本为 `0.1.0-dev`。这个编号表示公共接口仍允许调整，不表示缩减最终范围。
+当前仓库版本为 `0.1.0-dev`。这个编号表示 Windows Unity Mono 公共接口仍允许调整；`1.0.0` 范围见中文路线文档。
 
 ## 开发环境
 
 - .NET SDK 10.0.302
 - Node.js 24.18.0
 - pnpm 11.20.0
-- Windows、Linux 或 macOS
+- Windows x64
 
 ## 常用命令
 

@@ -105,6 +105,8 @@ public sealed class DuiNativeContext : IDisposable
         NativeMethods.dui_mouse_hovering_rect(x1, y1, x2, y2) != 0;
     public bool IsMouseClicked(int button) => NativeMethods.dui_mouse_clicked(button) != 0;
     public bool IsMouseDoubleClicked(int button) => NativeMethods.dui_mouse_double_clicked(button) != 0;
+    public bool IsKeyPressed(int key, bool repeat = false) =>
+        NativeMethods.dui_key_pressed(key, repeat ? (byte)1 : (byte)0) != 0;
     public void GetMousePosition(out float x, out float y) => NativeMethods.dui_mouse_position(out x, out y);
     public void GetMouseDelta(out float x, out float y) => NativeMethods.dui_mouse_delta(out x, out y);
     public bool ClipboardAvailable => NativeMethods.dui_clipboard_available() != 0;

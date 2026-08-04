@@ -18,6 +18,7 @@ public static class Main
             _model = new ShowcaseModel();
             var adapter = new ShowcaseModelDuiAdapter(_model);
             var host = DuiUnityHostBehaviour.Create();
+            AdoFaiInputPatches.Install();
             host.HotReloaded += path => modEntry.Logger.Log("Hot reloaded " + path);
             host.HotReloadFailed += exception => modEntry.Logger.Error("Hot reload failed; the previous UI was kept: " + exception.Message);
             host.RuntimeFailed += exception => modEntry.Logger.Error("DuiNative runtime update failed; the previous UI tree was kept: " + exception.Message);

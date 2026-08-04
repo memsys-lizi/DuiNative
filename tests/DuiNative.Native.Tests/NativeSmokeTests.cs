@@ -40,6 +40,7 @@ public sealed class NativeSmokeTests
         Assert.Equal(45, mouseY, 2);
         Assert.False(context.IsMouseClicked(0));
         Assert.False(context.IsMouseDoubleClicked(0));
+        Assert.False(context.IsKeyPressed(526));
         context.GetMouseDelta(out _, out _);
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) Assert.True(context.ClipboardAvailable);
         context.ResetInput();

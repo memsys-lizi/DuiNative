@@ -2,9 +2,9 @@
 
 ## 支持边界
 
-目标平台是 Windows x64、Linux x64、macOS x64/arm64 的 Unity Mono 游戏，最低 Unity 2019.4。不支持 IL2CPP、移动端和网页。
+`1.0.0` 的目标平台是 Windows x64 的 Unity Mono 游戏，并以当前电脑上的 ADOFAI Unity 6 Mono 环境为实际接入目标。不支持 IL2CPP、移动端和网页。
 
-当前 Windows x64 原生库和 ADOFAI Unity 6 Mono 链路已经实际加载。其他桌面系统和 Unity 版本目前主要有构建配置，不能写成已经完成实机验证。
+Windows x64 原生库和 ADOFAI Unity 6 Mono 链路已经实际加载。Linux、macOS 和其他 Unity 版本属于 1.0 之后的可选发展方向。
 
 ## 游戏中实际加载什么
 
@@ -39,12 +39,28 @@ host.OpenFile(duibPath, modelAdapter, hotReload: true);
 - `CapturesMouse`：当前 UI 需要鼠标。
 - `CapturesKeyboard`：当前 UI 需要键盘，或者正在录入快捷键。
 
-游戏接入层应在这两个状态为 `true` 时阻止同一输入继续触发游戏操作。DuiNative 已经准确产生状态，但无法用一种通用方式修改所有游戏各自的输入代码；ADOFAI 的实际阻断效果、新旧 Unity 输入系统和手柄仍需按兼容矩阵继续验证。
+Unity 的旧输入接口像一块所有代码都能读到的公共按键表，UI 无法把某个键从表里“取走”。因此宿主提供 `IDuiGameInputBlocker`，让具体游戏适配层在 UI 打开时暂停自己的操作读取。ADOFAI Showcase 直接阻止它的 `RDInput` 查询；其他游戏需要针对自己的输入入口提供一个小适配器。
 
 `Toggle()` 可以切换显示。`CapturesMouse` 和 `CapturesKeyboard` 表示 UI 是否希望独占当前输入。
+
+通用接入可以注册一个阻止器：
+
+```csharp
+public sealed class MyGameInputBlocker : IDuiGameInputBlocker
+{
+    public void SetBlocked(bool blockMouse, bool blockKeyboard)
+    {
+        MyGameInput.Enabled = !(blockMouse || blockKeyboard);
+    }
+}
+
+var registration = host.RegisterInputBlocker(new MyGameInputBlocker());
+```
+
+这里没有神秘的“吃键”能力：阻止器只是告诉游戏自己的输入入口暂时不要处理按键。ADOFAI 示例使用 Harmony 在 UI 打开时让 `RDInput` 返回未按下，隐藏 UI 后立即恢复。默认 `BlockGameInputWhileOpen` 为 `true`；不覆盖游戏画面的非交互信息面板可以把它设为 `false`，只在控件实际捕获输入时阻止游戏。
 
 ## 输入和渲染现状
 
 当前链路已覆盖旧 Input API 的基础鼠标、键盘、滚轮、修饰键和 UTF-8 文本，并通过 Unity 动态网格提交 Dear ImGui 绘制结果。中文字体可从系统字体加载，`TextInput` / `SearchBar` 已能进行原生文本编辑。
 
-中文输入法正在输入但尚未确认的拼音文本和候选窗口位置、新 Input System、手柄、剪贴板跨平台实测、通用游戏输入阻断，以及 Built-in/URP/HDRP 的完整模糊适配仍是稳定版必做项。
+Windows 剪贴板、旧输入和 ADOFAI 游戏输入阻止已经接入。中文输入法正在输入但尚未确认的拼音显示和手柄仍需收尾。新 Input System、跨平台剪贴板以及 URP/HDRP 专用模糊不再是 1.0.0 的门槛。

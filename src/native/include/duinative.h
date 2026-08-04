@@ -111,6 +111,7 @@ DUINATIVE_API uint8_t dui_item_active(void);
 DUINATIVE_API uint8_t dui_mouse_hovering_rect(float x1, float y1, float x2, float y2);
 DUINATIVE_API uint8_t dui_mouse_clicked(int32_t button);
 DUINATIVE_API uint8_t dui_mouse_double_clicked(int32_t button);
+DUINATIVE_API uint8_t dui_key_pressed(int32_t imgui_key, uint8_t repeat);
 DUINATIVE_API void dui_mouse_position(float* x, float* y);
 DUINATIVE_API void dui_mouse_delta(float* x, float* y);
 DUINATIVE_API uint8_t dui_clipboard_available(void);

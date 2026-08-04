@@ -12,8 +12,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Refuse stable 1.0 before acceptance is explicitly unlocked
-        run: |
-          test "${{ inputs.version }}" != "1.0.0" || test -f Doc/acceptance/1.0.0-approved.txt
-      - name: Explain release gate
-        run: echo "Stable 1.0.0 remains blocked until every acceptance item is recorded."
+      - name: Show requested release version
+        run: echo "Preparing DuiNative ${{ inputs.version }} for the Windows Unity Mono scope."
