@@ -3,6 +3,7 @@
 #include "imgui.h"
 #include "yoga/Yoga.h"
 
+#include <cmath>
 #include <new>
 
 struct DuiNativeContext {
@@ -295,9 +296,16 @@ uint8_t dui_combo_begin(
         preview == nullptr ? "" : preview) ? 1 : 0;
 }
 
-uint8_t dui_combo_item(const char* label, int32_t index, uint8_t selected) {
+uint8_t dui_combo_item(
+    const char* label,
+    int32_t index,
+    uint8_t selected,
+    uint8_t keep_popup_open) {
     ImGui::PushID(index);
-    const auto chosen = ImGui::Selectable(label == nullptr ? "" : label, selected != 0);
+    const auto flags = keep_popup_open != 0
+        ? ImGuiSelectableFlags_DontClosePopups
+        : ImGuiSelectableFlags_None;
+    const auto chosen = ImGui::Selectable(label == nullptr ? "" : label, selected != 0, flags);
     if (selected != 0) ImGui::SetItemDefaultFocus();
     ImGui::PopID();
     return chosen ? 1 : 0;
@@ -305,6 +313,30 @@ uint8_t dui_combo_item(const char* label, int32_t index, uint8_t selected) {
 
 void dui_combo_end() {
     ImGui::EndCombo();
+}
+
+uint8_t dui_drag_float_range2(
+    const char* stable_id,
+    float x,
+    float y,
+    float width,
+    float speed,
+    float minimum,
+    float maximum,
+    float* lower,
+    float* upper) {
+    if (lower == nullptr || upper == nullptr) return 0;
+    ImGui::SetCursorScreenPos(ImVec2(x, y));
+    ImGui::SetNextItemWidth(width);
+    return ImGui::DragFloatRange2(
+        stable_id == nullptr ? "##DuiNative.RangeSlider" : stable_id,
+        lower,
+        upper,
+        speed,
+        minimum,
+        maximum,
+        "%.3f",
+        "%.3f") ? 1 : 0;
 }
 
 uint8_t dui_color_edit4(
@@ -331,6 +363,31 @@ uint8_t dui_color_edit4(
         *alpha = color[3];
     }
     return changed ? 1 : 0;
+}
+
+void dui_draw_spinner(
+    float center_x,
+    float center_y,
+    float radius,
+    float thickness,
+    float time,
+    uint32_t color) {
+    auto* list = ImGui::GetWindowDrawList();
+    constexpr int segments = 30;
+    constexpr float pi = 3.14159265358979323846F;
+    const auto start = static_cast<int>(std::abs(std::sin(time * 1.8F)) * (segments - 5));
+    const auto minimum = pi * 2.0F * static_cast<float>(start) / static_cast<float>(segments);
+    const auto maximum = pi * 2.0F * static_cast<float>(segments - 3) / static_cast<float>(segments);
+    list->PathClear();
+    for (int segment = 0; segment < segments; segment++) {
+        const auto angle = minimum +
+            (static_cast<float>(segment) / static_cast<float>(segments)) * (maximum - minimum) +
+            time * 5.0F;
+        list->PathLineTo(ImVec2(
+            center_x + std::cos(angle) * radius,
+            center_y + std::sin(angle) * radius));
+    }
+    list->PathStroke(color, ImDrawFlags_None, thickness);
 }
 
 const uint8_t* dui_font_atlas_rgba32(int32_t* width, int32_t* height, int32_t* bytes_per_pixel) {

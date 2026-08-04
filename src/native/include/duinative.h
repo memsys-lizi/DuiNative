@@ -119,8 +119,22 @@ DUINATIVE_API uint8_t dui_combo_begin(
     float y,
     float width,
     const char* preview);
-DUINATIVE_API uint8_t dui_combo_item(const char* label, int32_t index, uint8_t selected);
+DUINATIVE_API uint8_t dui_combo_item(
+    const char* label,
+    int32_t index,
+    uint8_t selected,
+    uint8_t keep_popup_open);
 DUINATIVE_API void dui_combo_end(void);
+DUINATIVE_API uint8_t dui_drag_float_range2(
+    const char* stable_id,
+    float x,
+    float y,
+    float width,
+    float speed,
+    float minimum,
+    float maximum,
+    float* lower,
+    float* upper);
 DUINATIVE_API uint8_t dui_color_edit4(
     const char* stable_id,
     float x,
@@ -130,6 +144,13 @@ DUINATIVE_API uint8_t dui_color_edit4(
     float* green,
     float* blue,
     float* alpha);
+DUINATIVE_API void dui_draw_spinner(
+    float center_x,
+    float center_y,
+    float radius,
+    float thickness,
+    float time,
+    uint32_t color);
 
 DUINATIVE_API const uint8_t* dui_font_atlas_rgba32(
     int32_t* width,

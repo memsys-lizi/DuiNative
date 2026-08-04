@@ -47,6 +47,9 @@ public sealed class NativeSmokeTests
         {
             var number = 12.5f;
             context.InputNumber(numberId, 20, 120, 200, 0.5f, ref number);
+            var lower = 10f;
+            var upper = 90f;
+            context.RangeSlider(numberId, 240, 160, 200, 1, 0, 100, ref lower, ref upper);
             context.BeginDisabled(true);
             if (context.BeginCombo(comboId, 20, 160, 200, preview))
             {
@@ -59,6 +62,7 @@ public sealed class NativeSmokeTests
             var blue = 0.7f;
             var alpha = 1f;
             context.ColorEdit(colorId, 20, 200, 200, ref red, ref green, ref blue, ref alpha);
+            context.DrawSpinner(260, 220, 12, 3, 0.5f, 0xffc2e663);
         }
         using (var listId = new DuiUtf8String("##native-virtual-list"))
         {

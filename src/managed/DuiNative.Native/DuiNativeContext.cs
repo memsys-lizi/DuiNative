@@ -112,9 +112,33 @@ public sealed class DuiNativeContext : IDisposable
         float width,
         DuiUtf8String preview) =>
         NativeMethods.dui_combo_begin(stableId.Pointer, x, y, width, preview.Pointer) != 0;
-    public bool ComboItem(DuiUtf8String label, int index, bool selected) =>
-        NativeMethods.dui_combo_item(label.Pointer, index, selected ? (byte)1 : (byte)0) != 0;
+    public bool ComboItem(DuiUtf8String label, int index, bool selected, bool keepPopupOpen = false) =>
+        NativeMethods.dui_combo_item(
+            label.Pointer,
+            index,
+            selected ? (byte)1 : (byte)0,
+            keepPopupOpen ? (byte)1 : (byte)0) != 0;
     public void EndCombo() => NativeMethods.dui_combo_end();
+    public bool RangeSlider(
+        DuiUtf8String stableId,
+        float x,
+        float y,
+        float width,
+        float speed,
+        float minimum,
+        float maximum,
+        ref float lower,
+        ref float upper) =>
+        NativeMethods.dui_drag_float_range2(
+            stableId.Pointer,
+            x,
+            y,
+            width,
+            speed,
+            minimum,
+            maximum,
+            ref lower,
+            ref upper) != 0;
     public bool ColorEdit(
         DuiUtf8String stableId,
         float x,
@@ -133,6 +157,14 @@ public sealed class DuiNativeContext : IDisposable
             ref green,
             ref blue,
             ref alpha) != 0;
+    public void DrawSpinner(
+        float centerX,
+        float centerY,
+        float radius,
+        float thickness,
+        float time,
+        uint color) =>
+        NativeMethods.dui_draw_spinner(centerX, centerY, radius, thickness, time, color);
 
     public DuiNativeFontAtlas GetFontAtlas()
     {

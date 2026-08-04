@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
@@ -22,6 +23,9 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         new Dictionary<int, SelectOptionCache>();
     private readonly Dictionary<int, ColorEditorState> _colorEditors =
         new Dictionary<int, ColorEditorState>();
+    private readonly Dictionary<int, MultiSelectState> _multiSelectStates =
+        new Dictionary<int, MultiSelectState>();
+    private float _elapsedTime;
 
     public DuiImGuiRenderer(
         DuiDocumentInstance instance,
@@ -42,6 +46,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
 
     public void Render(IReadOnlyList<UiNode> roots, DuiRenderContext context)
     {
+        _elapsedTime += Math.Max(0, context.DeltaTime);
         _native.BeginFrame(context.Width, context.Height, context.DeltaTime, context.Scale);
         if (_native.BeginSurface(_surfaceId, 0, 0, context.Width, context.Height))
         {
@@ -76,6 +81,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         _inputBuffers.Clear();
         _selectOptions.Clear();
         _colorEditors.Clear();
+        _multiSelectStates.Clear();
     }
 
     private void OnNodeRemoved(int id)
@@ -92,6 +98,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         }
         _selectOptions.Remove(id);
         _colorEditors.Remove(id);
+        _multiSelectStates.Remove(id);
     }
 
     private void RenderNode(UiNode node, float offsetX = 0, float offsetY = 0)
@@ -134,6 +141,9 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             case "Slider":
                 DrawSlider(node, rect);
                 break;
+            case "RangeSlider":
+                DrawRangeSlider(node, rect);
+                break;
             case "SearchBar":
             case "TextInput":
                 DrawTextInput(node, rect);
@@ -144,8 +154,17 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             case "Select":
                 DrawSelect(node, rect);
                 break;
+            case "MultiSelect":
+                DrawMultiSelect(node, rect);
+                break;
             case "ColorPicker":
                 DrawColorPicker(node, rect);
+                break;
+            case "Progress":
+                DrawProgress(node, rect);
+                break;
+            case "Spinner":
+                DrawSpinner(node, rect);
                 break;
             case "Page":
             case "Section":
@@ -272,6 +291,34 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         }
     }
 
+    private void DrawRangeSlider(UiNode node, DuiRect rect)
+    {
+        var disabled = IsDisabled(node);
+        var minimum = Number(node.GetProperty("min"), 0);
+        var maximum = Number(node.GetProperty("max"), 1);
+        var speed = Number(node.GetProperty("step"), Math.Max(0.001f, (maximum - minimum) / 100));
+        TryRange(node.GetProperty("value"), out var lower, out var upper);
+        lower = Math.Max(minimum, Math.Min(maximum, lower));
+        upper = Math.Max(lower, Math.Min(maximum, upper));
+        DrawFieldLabel(node, rect, disabled);
+        _native.BeginDisabled(disabled);
+        var changed = _native.RangeSlider(
+            NodeId(node.Id),
+            rect.X + 150,
+            rect.Y + 2,
+            Math.Max(40, rect.Width - 154),
+            speed,
+            minimum,
+            maximum,
+            ref lower,
+            ref upper);
+        _native.EndDisabled();
+        if (changed && !disabled)
+        {
+            _instance.Invoke(node, "onChange", new[] { lower, upper });
+        }
+    }
+
     private void DrawSelect(UiNode node, DuiRect rect)
     {
         var disabled = IsDisabled(node);
@@ -337,6 +384,67 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             state.Source = next;
             _instance.Invoke(node, "onChange", next);
         }
+    }
+
+    private void DrawMultiSelect(UiNode node, DuiRect rect)
+    {
+        var disabled = IsDisabled(node);
+        var options = OptionsOf(node);
+        var selected = MultiSelectionOf(node);
+        var preview = selected.Preview;
+        if (preview.Length == 0)
+        {
+            preview = DuiValue.ToText(node.GetProperty("placeholder"));
+            if (preview.Length == 0) preview = "请选择";
+        }
+
+        DrawFieldLabel(node, rect, disabled);
+        _native.BeginDisabled(disabled);
+        if (_native.BeginCombo(
+            NodeId(node.Id), rect.X + 150, rect.Y + 2, Math.Max(40, rect.Width - 154), Utf8(preview)))
+        {
+            for (var index = 0; index < options.Items.Count; index++)
+            {
+                var item = options.Items[index];
+                var value = DuiValue.ToText(item.Value);
+                var isSelected = selected.Values.Contains(value);
+                if (_native.ComboItem(Utf8(item.Label), index, isSelected, true) && !disabled)
+                {
+                    var next = new List<string>(selected.OrderedValues);
+                    if (isSelected) next.Remove(value);
+                    else next.Add(value);
+                    _instance.Invoke(node, "onChange", next.ToArray());
+                }
+            }
+            _native.EndCombo();
+        }
+        _native.EndDisabled();
+    }
+
+    private void DrawProgress(UiNode node, DuiRect rect)
+    {
+        var minimum = Number(node.GetProperty("min"), 0);
+        var maximum = Number(node.GetProperty("max"), 1);
+        var value = Number(node.GetProperty("value"), minimum);
+        var range = Math.Max(float.Epsilon, maximum - minimum);
+        var fraction = Math.Max(0, Math.Min(1, (value - minimum) / range));
+        var barX = rect.X + 4;
+        var barY = rect.Y + rect.Height - 8;
+        _native.DrawFilledRect(barX, barY, rect.Right - 4, barY + 5, Theme.PanelRaised, 3);
+        _native.DrawFilledRect(barX, barY, barX + (rect.Width - 8) * fraction, barY + 5, Theme.Accent, 3);
+        DrawText(node, rect.X + 4, rect.Y + 1);
+    }
+
+    private void DrawSpinner(UiNode node, DuiRect rect)
+    {
+        var radius = Math.Max(4, Math.Min(rect.Width, rect.Height) * 0.28f);
+        _native.DrawSpinner(
+            rect.X + rect.Width * 0.5f,
+            rect.Y + rect.Height * 0.5f,
+            radius,
+            Math.Max(2, radius * 0.18f),
+            _elapsedTime,
+            Foreground(node) == Theme.Text ? Theme.Accent : Foreground(node));
     }
 
     private void DrawFieldLabel(UiNode node, DuiRect rect, bool disabled)
@@ -447,6 +555,49 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         }
         _selectOptions[node.Id] = cached;
         return cached;
+    }
+
+    private MultiSelectState MultiSelectionOf(UiNode node)
+    {
+        var source = node.GetProperty("value");
+        if (_multiSelectStates.TryGetValue(node.Id, out var cached) && ReferenceEquals(cached.Source, source))
+        {
+            return cached;
+        }
+
+        cached = new MultiSelectState(source);
+        if (source is JsonElement array && array.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in array.EnumerateArray())
+            {
+                if (item.ValueKind == JsonValueKind.String) cached.Add(item.GetString() ?? string.Empty);
+            }
+        }
+        else if (source is IEnumerable values && !(source is string))
+        {
+            foreach (var item in values) cached.Add(DuiValue.ToText(item));
+        }
+        cached.Preview = string.Join(", ", cached.OrderedValues);
+        _multiSelectStates[node.Id] = cached;
+        return cached;
+    }
+
+    private static void TryRange(object? value, out float lower, out float upper)
+    {
+        lower = 0;
+        upper = 1;
+        if (value is JsonElement array && array.ValueKind == JsonValueKind.Array)
+        {
+            var enumerator = array.EnumerateArray();
+            if (enumerator.MoveNext()) lower = Number(DuiValue.FromJson(enumerator.Current), lower);
+            if (enumerator.MoveNext()) upper = Number(DuiValue.FromJson(enumerator.Current), upper);
+            return;
+        }
+        if (value is IList list && list.Count >= 2)
+        {
+            lower = Number(list[0], lower);
+            upper = Number(list[1], upper);
+        }
     }
 
     private static bool ValuesEqual(object? left, object? right)
@@ -570,5 +721,18 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         public float Green;
         public float Blue;
         public float Alpha = 1;
+    }
+
+    private sealed class MultiSelectState
+    {
+        public MultiSelectState(object? source) => Source = source;
+        public object? Source { get; }
+        public HashSet<string> Values { get; } = new HashSet<string>(StringComparer.Ordinal);
+        public List<string> OrderedValues { get; } = new List<string>();
+        public string Preview { get; set; } = string.Empty;
+        public void Add(string value)
+        {
+            if (Values.Add(value)) OrderedValues.Add(value);
+        }
     }
 }

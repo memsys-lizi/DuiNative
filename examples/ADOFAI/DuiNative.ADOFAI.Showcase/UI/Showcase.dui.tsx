@@ -4,14 +4,18 @@ import {
   ColorPicker,
   For,
   If,
+  MultiSelect,
   NumberInput,
   Page,
+  Progress,
+  RangeSlider,
   SearchBar,
   Select,
   Row,
   Section,
   Sidebar,
   Slider,
+  Spinner,
   StatusBar,
   Text,
   Toggle,
@@ -28,6 +32,9 @@ interface ShowcaseModel {
   readonly blur: number;
   readonly accentColor: string;
   readonly displayMode: string;
+  readonly speedRange: readonly [number, number];
+  readonly activePanels: readonly string[];
+  readonly loadProgress: number;
   readonly status: string;
   readonly metrics: readonly Readonly<{
     id: number;
@@ -47,6 +54,8 @@ interface ShowcaseCommands {
   readonly setBlur: DuiCommand<readonly [value: number]>;
   readonly setAccentColor: DuiCommand<readonly [value: string]>;
   readonly setDisplayMode: DuiCommand<readonly [value: string]>;
+  readonly setSpeedRange: DuiCommand<readonly [value: readonly [number, number]]>;
+  readonly setActivePanels: DuiCommand<readonly [value: readonly string[]]>;
   readonly exportConfiguration: DuiCommand<readonly []>;
 }
 
@@ -129,6 +138,25 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
             onChange={command.setAdvanced}
           />
           <If when={model.advanced}>
+            <RangeSlider
+              label="速度生效区间"
+              min={100}
+              max={1200}
+              step={5}
+              value={model.speedRange}
+              onChange={command.setSpeedRange}
+            />
+            <MultiSelect
+              label="启用的面板"
+              placeholder="请选择面板"
+              value={model.activePanels}
+              options={[
+                { label: "帧率图", value: "frame-time" },
+                { label: "按键显示", value: "key-viewer" },
+                { label: "运行日志", value: "log" },
+              ]}
+              onChange={command.setActivePanels}
+            />
             <ColorPicker
               label="主题强调色"
               value={model.accentColor}
@@ -143,6 +171,11 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
             disabled={!model.enabled}
             onClick={command.exportConfiguration}
           />
+          <Progress label="资源载入进度" min={0} max={1} value={model.loadProgress} />
+          <Row>
+            <Spinner />
+            <Text value="原生动画指示器" />
+          </Row>
           <Text value="F8 打开或关闭界面；游戏中不运行 JavaScript。" />
         </Section>
 

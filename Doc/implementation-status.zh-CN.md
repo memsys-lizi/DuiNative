@@ -13,6 +13,7 @@
 - 系统中文字体加载、F8 切换、外部 `.duib` 热更新失败回退。
 - `TextInput` / `SearchBar` 的原生 UTF-8 编辑、C# `onChange` 回传和 Ctrl/Shift/Alt/Super 修饰键输入。
 - `Button`、`Toggle`、`Slider`、`NumberInput`、`Select`、`ColorPicker` 的原生交互，以及所有这些基础控件的 `disabled` 行为。
+- `RangeSlider`、`MultiSelect` 的原生交互，以及 `Progress`、`Spinner` 的正式状态展示。
 - CLI、MSBuild、LSP、VS Code 扩展源码、Rider 插件源码、三平台 CI 和 SBOM 生成。
 
 ## 仍必须完成后才能发布 1.0.0

@@ -170,11 +170,15 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
             case "Button":
             case "Toggle":
             case "Slider":
+            case "RangeSlider":
             case "NumberInput":
             case "TextInput":
             case "Select":
+            case "MultiSelect":
             case "ColorPicker":
             case "SearchBar":
+            case "Progress":
+            case "Spinner":
             case "VirtualList":
                 return true;
             default:
@@ -183,7 +187,9 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
     }
 
     private static float DefaultControlHeight(string type) =>
-        type == "Text" || type == "Value" ? 24 : type == "VirtualList" ? 300 : 36;
+        type == "Text" || type == "Value" ? 24 :
+        type == "Progress" ? 28 :
+        type == "VirtualList" ? 300 : 36;
 
     private static float DefaultGap(string type)
     {

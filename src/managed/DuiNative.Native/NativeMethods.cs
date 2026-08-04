@@ -146,10 +146,22 @@ internal static class NativeMethods
         IntPtr preview);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    internal static extern byte dui_combo_item(IntPtr label, int index, byte selected);
+    internal static extern byte dui_combo_item(IntPtr label, int index, byte selected, byte keepPopupOpen);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void dui_combo_end();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_drag_float_range2(
+        IntPtr stableId,
+        float x,
+        float y,
+        float width,
+        float speed,
+        float minimum,
+        float maximum,
+        ref float lower,
+        ref float upper);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern byte dui_color_edit4(
@@ -161,6 +173,15 @@ internal static class NativeMethods
         ref float green,
         ref float blue,
         ref float alpha);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_draw_spinner(
+        float centerX,
+        float centerY,
+        float radius,
+        float thickness,
+        float time,
+        uint color);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern IntPtr dui_font_atlas_rgba32(out int width, out int height, out int bytesPerPixel);

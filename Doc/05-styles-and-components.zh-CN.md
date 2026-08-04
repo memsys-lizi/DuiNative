@@ -61,6 +61,10 @@ Section:hover {
 - `NumberInput`：可键入数字，也可以按照 `step` 微调；`min`、`max` 会在交给 C# 前限制范围。
 - `Select`：显示当前选项，打开列表后选择新值；选项值可以统一使用字符串或统一使用数字。
 - `ColorPicker`：编辑红、绿、蓝和透明度，向 C# 返回 `#RRGGBB` 或 `#RRGGBBAA`。
+- `RangeSlider`：同时调整一个区间的起点和终点，并保证起点不会超过终点。
+- `MultiSelect`：一次选择多个字符串选项，选择列表会保持打开，方便连续勾选。
+- `Progress`：展示当前工作完成到什么程度；它只显示状态，不会误导玩家以为可以拖动。
+- `Spinner`：展示仍在处理中的原生动画指示器。
 
 这些输入控件和按钮都支持 `disabled`。设为 `true` 后，界面会显示为不可操作状态，并且不会偷偷调用 C# 命令。
 
@@ -90,10 +94,34 @@ Section:hover {
   onChange={command.setAccentColor}
 />
 
+<RangeSlider
+  label="速度区间"
+  min={100}
+  max={1200}
+  step={5}
+  value={model.speedRange}
+  onChange={command.setSpeedRange}
+/>
+
+<MultiSelect
+  label="启用的面板"
+  value={model.activePanels}
+  options={[
+    { label: "帧率图", value: "frame-time" },
+    { label: "运行日志", value: "log" },
+  ]}
+  onChange={command.setActivePanels}
+/>
+
+<Progress label="资源载入" min={0} max={1} value={model.loadProgress} />
+<Spinner />
+
 <Button text="导出" disabled={!model.enabled} onClick={command.exportConfiguration} />
 ```
 
 `Select` 的 `label` 是玩家看到的文字，`value` 是交给 C# 的稳定值。这样以后修改中文显示，不会破坏已经保存的配置。
+
+`RangeSlider` 的 C# 值和命令参数当前使用 `float[]`，数组中前两个数字分别是起点和终点。`MultiSelect` 的 C# 值和命令参数使用 `string[]`。这两种控件只会在玩家实际修改时建立新数组，静止显示时会复用已有数据。
 
 `TextInput` 和 `SearchBar` 已接入 Dear ImGui 的原生 UTF-8 文本编辑，并通过 `onChange` 把新文字传给 C# 或页面局部状态。文字没有变化时会复用原生缓冲区，不会每帧重新生成托管字符串。中文输入法“已经确认的文字”可以进入输入框；拼音仍在选择期间的组合文字显示与候选窗口位置尚未完成实机验收。
 

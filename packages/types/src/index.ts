@@ -149,6 +149,22 @@ interface NumberInputProps extends ValueProps<number> {
   step?: number;
 }
 
+interface RangeSliderProps extends ValueProps<readonly [number, number]> {
+  min?: number;
+  max?: number;
+  step?: number;
+}
+
+interface MultiSelectProps extends ValueProps<readonly string[]> {
+  options: readonly Readonly<{ label: string; value: string }>[];
+  placeholder?: string;
+}
+
+interface ProgressProps extends ValueProps<number> {
+  min?: number;
+  max?: number;
+}
+
 interface InputProps extends ValueProps<string> {
   placeholder?: string;
   error?: string | null;
@@ -179,11 +195,11 @@ export const Text = component<TextProps>("Text");
 export const Button = component<ButtonProps>("Button");
 export const Toggle = component<ToggleProps>("Toggle");
 export const Slider = component<SliderProps>("Slider");
-export const RangeSlider = component<ValueProps<readonly [number, number]>>("RangeSlider");
+export const RangeSlider = component<RangeSliderProps>("RangeSlider");
 export const NumberInput = component<NumberInputProps>("NumberInput");
 export const TextInput = component<InputProps>("TextInput");
 export const Select = component<SelectProps>("Select");
-export const MultiSelect = component<ValueProps<readonly string[]>>("MultiSelect");
+export const MultiSelect = component<MultiSelectProps>("MultiSelect");
 export const ColorPicker = component<ValueProps<string>>("ColorPicker");
 export const KeyCapture = component<ValueProps<string>>("KeyCapture");
 export const FilePicker = component<ValueProps<string>>("FilePicker");
@@ -191,7 +207,7 @@ export const Tooltip = component<TextProps>("Tooltip");
 export const Toast = component<TextProps>("Toast");
 export const Dialog = component<SectionProps>("Dialog");
 export const ContextMenu = component<ContainerProps>("ContextMenu");
-export const Progress = component<ValueProps<number>>("Progress");
+export const Progress = component<ProgressProps>("Progress");
 export const Spinner = component<CommonProps>("Spinner");
 export const EmptyState = component<TextProps>("EmptyState");
 export const ErrorText = component<TextProps>("ErrorText");
