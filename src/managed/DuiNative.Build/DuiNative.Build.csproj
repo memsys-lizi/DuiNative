@@ -5,6 +5,8 @@
     <PackageId>DuiNative.Build</PackageId>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <DevelopmentDependency>true</DevelopmentDependency>
+    <!-- This package contains MSBuild files under buildTransitive/, not a runtime DLL. -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <None Include="buildTransitive/DuiNative.Build.props" Pack="true" PackagePath="buildTransitive/" />

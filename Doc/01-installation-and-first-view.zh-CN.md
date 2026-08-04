@@ -31,23 +31,32 @@ code .
 
 ## 3. 当前阶段的离线测试方式
 
-仓库构建后会产生：
+在仓库根目录执行下面的命令，会生成可复制给其他开发者的完整 Windows Mono 开发包。这个命令不会部署 Mod，也不会启动游戏：
 
-- `artifacts/npm/duinative-native-0.1.0-dev.tgz`：TSX 标签和参数说明安装包。
-- `artifacts/npm/duinative-compiler-0.1.0-dev.tgz`：检查、编译、打包工具安装包。
-- `artifacts/editors/duinative-vscode.vsix`：VS Code 插件安装文件。
+```powershell
+powershell -File eng/package-developer.ps1 -Configuration Release
+```
 
-把三者复制到另一台开发电脑，然后运行：
+最终文件是 `artifacts/DuiNative.WindowsMono.SDK-0.1.0-dev.zip`，其中包含：
+
+- `npm/duinative-native-0.1.0-dev.tgz`：TSX 标签和参数说明安装包。
+- `npm/duinative-compiler-0.1.0-dev.tgz`：检查、编译、打包工具安装包。
+- `nuget/*.nupkg`：C# 模型、运行时和自动构建包。
+- `editor/duinative-vscode.vsix`：VS Code 插件安装文件。
+- `runtime/*.zip`：Windows 共享宿主和 ADOFAI Showcase。
+- `manifest.json`：所有文件的大小和校验值，用于发现复制损坏。
+
+解压后，在另一台开发电脑运行：
 
 ```powershell
 New-Item -ItemType Directory MyMod
 Set-Location MyMod
 pnpm init
-pnpm add -D "工具目录/duinative-native-0.1.0-dev.tgz" "工具目录/duinative-compiler-0.1.0-dev.tgz"
+pnpm add -D "开发包目录/npm/duinative-native-0.1.0-dev.tgz" "开发包目录/npm/duinative-compiler-0.1.0-dev.tgz"
 pnpm exec dui create .
 pnpm install
 pnpm exec dui doctor
-code --install-extension "工具目录/duinative-vscode.vsix"
+code --install-extension "开发包目录/editor/duinative-vscode.vsix"
 code .
 ```
 
@@ -98,4 +107,3 @@ pnpm exec dui build
 5. 如果是 DuiNative 专属规则没有提示，安装 `.vsix` 插件；普通标签类型检查不依赖作者电脑的插件开发目录。
 
 不要通过修改 VS Code 全局设置或写死 `D:\Doc\DuiNative` 来消除报错。这种修法无法随项目交给其他人。
-

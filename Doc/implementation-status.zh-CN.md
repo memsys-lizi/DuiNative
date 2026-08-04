@@ -24,6 +24,7 @@
 - 表格双击编辑和拖动列宽、多曲线图例与最近点提示、日志文字/级别筛选、行选择及 Windows 剪贴板复制。
 - 对话框/右键菜单 Escape 关闭、模态弹窗阻止后层控件、通用游戏输入阻止接口，以及 ADOFAI `RDInput` 实际阻止补丁。
 - CLI、MSBuild、LSP、VS Code 扩展源码、Rider 插件源码、三平台 CI 和 SBOM 生成。
+- Windows Mono 开发者打包脚本会一次生成 TSX 工具包、C# 包、VS Code 插件、共享宿主、Showcase 和带校验值的整合压缩包；不会部署或启动游戏。
 
 ## Windows Mono 1.0.0 还要完成什么
 

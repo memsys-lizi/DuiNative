@@ -8,13 +8,13 @@ $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($Root)) { $Root = Split-Path -Parent $PSScriptRoot }
 $localPath = Join-Path $Root 'DuiNative.local.props'
 if (-not (Test-Path -LiteralPath $localPath)) {
-    throw '没有找到 DuiNative.local.props。请先复制 DuiNative.local.props.example 并填写游戏路径。'
+    throw 'DuiNative.local.props was not found. Copy the example file and set the game path.'
 }
 
 [xml]$local = Get-Content -LiteralPath $localPath
 $gameExe = [string]$local.Project.PropertyGroup.ADOFAIGameExe
 if (-not (Test-Path -LiteralPath $gameExe -PathType Leaf)) {
-    throw "没有找到《冰与火之舞》：$gameExe"
+    throw "ADOFAI was not found: $gameExe"
 }
 
 $mods = Join-Path (Split-Path -Parent $gameExe) 'Mods'
@@ -25,32 +25,32 @@ $compiler = Join-Path $Root 'tools/compiler/dist/src/cli.js'
 
 if ($DeployOnce) {
     & (Join-Path $PSScriptRoot 'package-adofai.ps1') -Configuration Release -DeployMod -Root $Root
-    if ($LASTEXITCODE -ne 0) { throw 'ADOFAI Mod 首次部署失败。' }
+    if ($LASTEXITCODE -ne 0) { throw 'Initial ADOFAI Mod deployment failed.' }
 }
 
 if (-not (Test-Path -LiteralPath $showcaseMod -PathType Container)) {
-    throw 'Showcase 尚未安装。请第一次运行时增加 -DeployOnce；该选项只部署，不会启动游戏。'
+    throw 'Showcase is not installed. Use -DeployOnce for the first run; it will not launch the game.'
 }
 
 Push-Location $Root
 try {
     & pnpm --filter '@duinative/compiler' build
-    if ($LASTEXITCODE -ne 0) { throw 'DuiNative 编译工具构建失败。' }
+    if ($LASTEXITCODE -ne 0) { throw 'DuiNative compiler build failed.' }
 }
 finally {
     Pop-Location
 }
 
-Write-Host 'DuiNative UI 热更新已启动。'
-Write-Host "编辑目录：$(Join-Path $showcaseProject 'UI')"
-Write-Host "游戏读取：$uiTarget"
-Write-Host '保存 .dui.tsx 后会自动编译；失败时游戏继续显示上一份正常界面。'
-Write-Host '此脚本不会启动游戏。按 Ctrl+C 停止。'
+Write-Host 'DuiNative UI hot reload is running.'
+Write-Host "Edit: $(Join-Path $showcaseProject 'UI')"
+Write-Host "Game UI: $uiTarget"
+Write-Host 'Saving .dui.tsx rebuilds it safely; a failed build keeps the previous UI.'
+Write-Host 'This script does not launch the game. Press Ctrl+C to stop.'
 
 Push-Location $showcaseProject
 try {
     & node $compiler dev --copy-to $uiTarget
-    if ($LASTEXITCODE -ne 0) { throw 'DuiNative UI 热更新进程异常退出。' }
+    if ($LASTEXITCODE -ne 0) { throw 'DuiNative UI hot reload exited unexpectedly.' }
 }
 finally {
     Pop-Location
