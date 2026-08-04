@@ -98,6 +98,19 @@ pnpm exec dui build
 
 成功后，默认输出位于 `obj/dui/Main.duib`。
 
+安装 `DuiNative.Build` C# 包后，普通 `dotnet build` 也会自动执行同一项编译。它读取项目里的 npm 包，不需要另外执行全局安装命令。
+
+离线开发包中的 C# 基础安装命令如下，`开发包目录` 指解压后的根目录：
+
+```powershell
+dotnet add package DuiNative.Contracts --version 0.1.0-dev --source "开发包目录/nuget"
+dotnet add package DuiNative.ModelGenerator --version 0.1.0-dev --source "开发包目录/nuget"
+dotnet add package DuiNative.Build --version 0.1.0-dev --source "开发包目录/nuget"
+dotnet build
+```
+
+这三个包分别提供 C# 数据盒子和标记、自动生成模型连接代码、在普通构建中自动编译 TSX。需要直接调用 Unity 宿主接口的 Mod 再增加 `DuiNative.Host.Unity`；发布 Mod 时仍只应复制自己的 Mod DLL 和 UI，底层 DLL 由共享宿主统一提供。
+
 ## 5. VS Code 仍然标红怎么办
 
 按顺序执行：

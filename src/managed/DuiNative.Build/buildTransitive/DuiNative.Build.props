@@ -2,6 +2,8 @@
   <PropertyGroup>
     <DuiProjectDirectory Condition="'$(DuiProjectDirectory)' == ''">$(MSBuildProjectDirectory)</DuiProjectDirectory>
     <DuiOutputDirectory Condition="'$(DuiOutputDirectory)' == ''">$(BaseIntermediateOutputPath)dui</DuiOutputDirectory>
+    <DuiLocalCompilerEntry>$(DuiProjectDirectory)\node_modules\@duinative\compiler\dist\src\cli.js</DuiLocalCompilerEntry>
+    <DuiCompilerCommand Condition="'$(DuiCompilerCommand)' == '' And Exists('$(DuiLocalCompilerEntry)')">node &quot;$(DuiLocalCompilerEntry)&quot;</DuiCompilerCommand>
     <DuiCompilerCommand Condition="'$(DuiCompilerCommand)' == ''">dui</DuiCompilerCommand>
     <DuiPackMode Condition="'$(DuiPackMode)' == '' And '$(Configuration)' == 'Release'">Embedded</DuiPackMode>
     <DuiPackMode Condition="'$(DuiPackMode)' == ''">Loose</DuiPackMode>

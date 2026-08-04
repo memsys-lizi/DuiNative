@@ -26,6 +26,7 @@
 - CLI、MSBuild、LSP、VS Code 扩展源码、Rider 插件源码、三平台 CI 和 SBOM 生成。
 - Windows Mono 开发者打包脚本会一次生成 TSX 工具包、C# 包、VS Code 插件、共享宿主、Showcase 和带校验值的整合压缩包；不会部署或启动游戏。
 - 已用该整合包在仓库外的新目录完成安装、`dui create`、`dui doctor` 和 `dui build`，并得到独立的 `Main.duib`；这条记录证明 TSX 工具包不依赖作者源码目录。
+- 已在另一个仓库外项目安装 `Contracts`、`ModelGenerator` 和 `Build` 三个 C# 包；普通 `dotnet build` 能从项目本地 npm 包编译 TSX、生成 C# 适配器，并在默认 C# 7.3 / `.NET Standard 2.0` 下同时得到 `Main.duib` 和 Mod DLL。
 
 ## Windows Mono 1.0.0 还要完成什么
 
