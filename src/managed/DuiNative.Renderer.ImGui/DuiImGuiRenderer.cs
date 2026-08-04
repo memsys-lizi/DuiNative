@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text.Json;
 using DuiNative.Native;
 using DuiNative.Runtime;
 
@@ -17,6 +18,10 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         new Dictionary<string, DuiUtf8String>(StringComparer.Ordinal);
     private readonly Dictionary<int, DuiUtf8InputBuffer> _inputBuffers =
         new Dictionary<int, DuiUtf8InputBuffer>();
+    private readonly Dictionary<int, SelectOptionCache> _selectOptions =
+        new Dictionary<int, SelectOptionCache>();
+    private readonly Dictionary<int, ColorEditorState> _colorEditors =
+        new Dictionary<int, ColorEditorState>();
 
     public DuiImGuiRenderer(
         DuiDocumentInstance instance,
@@ -69,6 +74,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         _text.Clear();
         foreach (var value in _inputBuffers.Values) value.Dispose();
         _inputBuffers.Clear();
+        _selectOptions.Clear();
+        _colorEditors.Clear();
     }
 
     private void OnNodeRemoved(int id)
@@ -83,6 +90,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             buffer.Dispose();
             _inputBuffers.Remove(id);
         }
+        _selectOptions.Remove(id);
+        _colorEditors.Remove(id);
     }
 
     private void RenderNode(UiNode node, float offsetX = 0, float offsetY = 0)
@@ -130,9 +139,13 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
                 DrawTextInput(node, rect);
                 break;
             case "NumberInput":
+                DrawNumberInput(node, rect);
+                break;
             case "Select":
+                DrawSelect(node, rect);
+                break;
             case "ColorPicker":
-                DrawField(node, rect);
+                DrawColorPicker(node, rect);
                 break;
             case "Page":
             case "Section":
@@ -177,6 +190,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
 
     private void DrawButton(UiNode node, DuiRect rect)
     {
+        var disabled = IsDisabled(node);
+        _native.BeginDisabled(disabled);
         _native.SetCursor(rect.X, rect.Y);
         var clicked = _native.InvisibleButton(NodeId(node.Id), rect.Width, rect.Height);
         var background = _native.ItemActive
@@ -184,8 +199,9 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             : _native.ItemHovered ? Theme.BorderHover : Theme.PanelRaised;
         _native.DrawFilledRect(rect.X, rect.Y, rect.Right, rect.Bottom, background, Theme.Radius);
         _native.DrawRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.Border, Theme.Radius, 1);
-        DrawText(node, rect.X + 12, rect.Y + 9);
-        if (clicked)
+        DrawText(node, rect.X + 12, rect.Y + 9, disabled);
+        _native.EndDisabled();
+        if (clicked && !disabled)
         {
             _instance.Invoke(node, "onClick");
         }
@@ -193,6 +209,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
 
     private void DrawToggle(UiNode node, DuiRect rect)
     {
+        var disabled = IsDisabled(node);
+        _native.BeginDisabled(disabled);
         var value = DuiValue.ToBoolean(node.GetProperty("value") ?? node.GetProperty("checked"));
         _native.SetCursor(rect.X, rect.Y);
         var clicked = _native.InvisibleButton(NodeId(node.Id), rect.Width, rect.Height);
@@ -207,8 +225,9 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             _native.DrawLine(x + 9, y + 14, x + 16, y + 6, Theme.Panel, 2);
         }
 
-        DrawText(node, x + size + 10, rect.Y + 8);
-        if (clicked)
+        DrawText(node, x + size + 10, rect.Y + 8, disabled);
+        _native.EndDisabled();
+        if (clicked && !disabled)
         {
             _instance.Invoke(node, "onChange", !value);
         }
@@ -216,6 +235,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
 
     private void DrawSlider(UiNode node, DuiRect rect)
     {
+        var disabled = IsDisabled(node);
         var value = Convert.ToSingle(node.GetProperty("value") ?? 0, CultureInfo.InvariantCulture);
         var minimum = Convert.ToSingle(node.GetProperty("min") ?? 0, CultureInfo.InvariantCulture);
         var maximum = Convert.ToSingle(node.GetProperty("max") ?? 1, CultureInfo.InvariantCulture);
@@ -225,21 +245,112 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             _native.DrawText(rect.X + 4, rect.Y + 2, Theme.MutedText, Utf8(label));
         }
 
-        if (_native.Slider(NodeId(node.Id), rect.X + 150, rect.Y + 2, Math.Max(40, rect.Width - 154), minimum, maximum, ref value))
+        _native.BeginDisabled(disabled);
+        var changed = _native.Slider(NodeId(node.Id), rect.X + 150, rect.Y + 2, Math.Max(40, rect.Width - 154), minimum, maximum, ref value);
+        _native.EndDisabled();
+        if (changed && !disabled)
         {
             _instance.Invoke(node, "onChange", value);
         }
     }
 
-    private void DrawField(UiNode node, DuiRect rect)
+    private void DrawNumberInput(UiNode node, DuiRect rect)
     {
-        _native.DrawFilledRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.PanelRaised, Theme.Radius);
-        _native.DrawRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.Border, Theme.Radius, 1);
-        DrawText(node, rect.X + 10, rect.Y + 8);
+        var disabled = IsDisabled(node);
+        var value = Number(node.GetProperty("value"), 0);
+        var step = Number(node.GetProperty("step"), 1);
+        DrawFieldLabel(node, rect, disabled);
+        _native.BeginDisabled(disabled);
+        var changed = _native.InputNumber(
+            NodeId(node.Id), rect.X + 150, rect.Y + 2, Math.Max(40, rect.Width - 154), step, ref value);
+        _native.EndDisabled();
+        if (changed && !disabled)
+        {
+            var minimum = Number(node.GetProperty("min"), float.MinValue);
+            var maximum = Number(node.GetProperty("max"), float.MaxValue);
+            _instance.Invoke(node, "onChange", Math.Max(minimum, Math.Min(maximum, value)));
+        }
+    }
+
+    private void DrawSelect(UiNode node, DuiRect rect)
+    {
+        var disabled = IsDisabled(node);
+        var options = OptionsOf(node);
+        var current = node.GetProperty("value");
+        var preview = string.Empty;
+        for (var index = 0; index < options.Items.Count; index++)
+        {
+            if (ValuesEqual(options.Items[index].Value, current))
+            {
+                preview = options.Items[index].Label;
+                break;
+            }
+        }
+        if (preview.Length == 0) preview = DuiValue.ToText(current);
+
+        DrawFieldLabel(node, rect, disabled);
+        _native.BeginDisabled(disabled);
+        if (_native.BeginCombo(
+            NodeId(node.Id), rect.X + 150, rect.Y + 2, Math.Max(40, rect.Width - 154), Utf8(preview)))
+        {
+            for (var index = 0; index < options.Items.Count; index++)
+            {
+                var item = options.Items[index];
+                var selected = ValuesEqual(item.Value, current);
+                if (_native.ComboItem(Utf8(item.Label), index, selected) && !disabled)
+                {
+                    _instance.Invoke(node, "onChange", item.Value);
+                }
+            }
+            _native.EndCombo();
+        }
+        _native.EndDisabled();
+    }
+
+    private void DrawColorPicker(UiNode node, DuiRect rect)
+    {
+        var disabled = IsDisabled(node);
+        var source = DuiValue.ToText(node.GetProperty("value"));
+        if (!_colorEditors.TryGetValue(node.Id, out var state))
+        {
+            state = new ColorEditorState();
+            _colorEditors.Add(node.Id, state);
+        }
+        if (!string.Equals(state.Source, source, StringComparison.Ordinal))
+        {
+            state.Source = source;
+            if (!TryColorChannels(source, out state.Red, out state.Green, out state.Blue, out state.Alpha))
+            {
+                state.Red = state.Green = state.Blue = state.Alpha = 1;
+            }
+        }
+
+        DrawFieldLabel(node, rect, disabled);
+        _native.BeginDisabled(disabled);
+        var changed = _native.ColorEdit(
+            NodeId(node.Id), rect.X + 150, rect.Y + 2, Math.Max(40, rect.Width - 154),
+            ref state.Red, ref state.Green, ref state.Blue, ref state.Alpha);
+        _native.EndDisabled();
+        if (changed && !disabled)
+        {
+            var next = ColorText(state.Red, state.Green, state.Blue, state.Alpha);
+            state.Source = next;
+            _instance.Invoke(node, "onChange", next);
+        }
+    }
+
+    private void DrawFieldLabel(UiNode node, DuiRect rect, bool disabled)
+    {
+        var label = DuiValue.ToText(node.GetProperty("label"));
+        if (label.Length != 0)
+        {
+            _native.DrawText(rect.X + 4, rect.Y + 7, disabled ? Theme.MutedText : Theme.Text, Utf8(label));
+        }
     }
 
     private void DrawTextInput(UiNode node, DuiRect rect)
     {
+        var disabled = IsDisabled(node);
         if (!_inputBuffers.TryGetValue(node.Id, out var buffer))
         {
             buffer = new DuiUtf8InputBuffer();
@@ -247,7 +358,10 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         }
 
         buffer.Set(DuiValue.ToText(node.GetProperty("value")));
-        if (_native.InputText(NodeId(node.Id), rect.X, rect.Y, rect.Width, buffer))
+        _native.BeginDisabled(disabled);
+        var changed = _native.InputText(NodeId(node.Id), rect.X, rect.Y, rect.Width, buffer);
+        _native.EndDisabled();
+        if (changed && !disabled)
         {
             _instance.Invoke(node, "onChange", buffer.ReadChanged());
         }
@@ -262,12 +376,16 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         }
     }
 
-    private void DrawText(UiNode node, float x, float y)
+    private void DrawText(UiNode node, float x, float y, bool disabled = false)
     {
         var value = TextOf(node);
         if (value.Length != 0)
         {
-            _native.DrawText(x, y, node.Type == "ErrorText" ? Theme.Error : Foreground(node), Utf8(value));
+            _native.DrawText(
+                x,
+                y,
+                disabled ? Theme.MutedText : node.Type == "ErrorText" ? Theme.Error : Foreground(node),
+                Utf8(value));
         }
     }
 
@@ -304,6 +422,38 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
     private static bool IsVisible(UiNode node)
     {
         return node.IsVisibleInTree();
+    }
+
+    private static bool IsDisabled(UiNode node) => DuiValue.ToBoolean(node.GetProperty("disabled"));
+
+    private SelectOptionCache OptionsOf(UiNode node)
+    {
+        var source = node.GetProperty("options");
+        if (_selectOptions.TryGetValue(node.Id, out var cached) && ReferenceEquals(cached.Source, source))
+        {
+            return cached;
+        }
+
+        cached = new SelectOptionCache(source);
+        if (source is JsonElement array && array.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var element in array.EnumerateArray())
+            {
+                if (element.ValueKind != JsonValueKind.Object ||
+                    !element.TryGetProperty("label", out var label) ||
+                    !element.TryGetProperty("value", out var value)) continue;
+                cached.Items.Add(new SelectOption(label.GetString() ?? string.Empty, DuiValue.FromJson(value)));
+            }
+        }
+        _selectOptions[node.Id] = cached;
+        return cached;
+    }
+
+    private static bool ValuesEqual(object? left, object? right)
+    {
+        if (Equals(left, right)) return true;
+        if (left == null || right == null) return false;
+        return string.Equals(DuiValue.ToText(left), DuiValue.ToText(right), StringComparison.Ordinal);
     }
 
     private uint Background(UiNode node)
@@ -369,6 +519,56 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         return false;
     }
 
+    private static bool TryColorChannels(string text, out float red, out float green, out float blue, out float alpha)
+    {
+        red = green = blue = 0;
+        alpha = 1;
+        if (!TryColor(text, out var color)) return false;
+        red = (color & 0xff) / 255f;
+        green = ((color >> 8) & 0xff) / 255f;
+        blue = ((color >> 16) & 0xff) / 255f;
+        alpha = ((color >> 24) & 0xff) / 255f;
+        return true;
+    }
+
+    private static string ColorText(float red, float green, float blue, float alpha)
+    {
+        var r = (byte)Math.Round(Math.Max(0, Math.Min(1, red)) * 255);
+        var g = (byte)Math.Round(Math.Max(0, Math.Min(1, green)) * 255);
+        var b = (byte)Math.Round(Math.Max(0, Math.Min(1, blue)) * 255);
+        var a = (byte)Math.Round(Math.Max(0, Math.Min(1, alpha)) * 255);
+        return a == byte.MaxValue
+            ? string.Format(CultureInfo.InvariantCulture, "#{0:X2}{1:X2}{2:X2}", r, g, b)
+            : string.Format(CultureInfo.InvariantCulture, "#{0:X2}{1:X2}{2:X2}{3:X2}", r, g, b, a);
+    }
+
     private static bool NeedsBorder(string type) =>
         type == "Sidebar" || type == "Page" || type == "Section";
+
+    private sealed class SelectOptionCache
+    {
+        public SelectOptionCache(object? source) => Source = source;
+        public object? Source { get; }
+        public List<SelectOption> Items { get; } = new List<SelectOption>();
+    }
+
+    private readonly struct SelectOption
+    {
+        public SelectOption(string label, object? value)
+        {
+            Label = label;
+            Value = value;
+        }
+        public string Label { get; }
+        public object? Value { get; }
+    }
+
+    private sealed class ColorEditorState
+    {
+        public string Source { get; set; } = string.Empty;
+        public float Red;
+        public float Green;
+        public float Blue;
+        public float Alpha = 1;
+    }
 }

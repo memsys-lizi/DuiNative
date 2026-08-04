@@ -129,11 +129,21 @@ interface SidebarProps extends ContainerProps {
   active?: string;
 }
 
-interface SelectProps extends ValueProps<string | number> {
-  options?: readonly Readonly<{ label: string; value: string | number }>[];
-}
+type SelectProps =
+  | (ValueProps<string> & {
+      options?: readonly Readonly<{ label: string; value: string }>[];
+    })
+  | (ValueProps<number> & {
+      options?: readonly Readonly<{ label: string; value: number }>[];
+    });
 
 interface SliderProps extends ValueProps<number> {
+  min?: number;
+  max?: number;
+  step?: number;
+}
+
+interface NumberInputProps extends ValueProps<number> {
   min?: number;
   max?: number;
   step?: number;
@@ -170,11 +180,11 @@ export const Button = component<ButtonProps>("Button");
 export const Toggle = component<ToggleProps>("Toggle");
 export const Slider = component<SliderProps>("Slider");
 export const RangeSlider = component<ValueProps<readonly [number, number]>>("RangeSlider");
-export const NumberInput = component<ValueProps<number>>("NumberInput");
+export const NumberInput = component<NumberInputProps>("NumberInput");
 export const TextInput = component<InputProps>("TextInput");
 export const Select = component<SelectProps>("Select");
 export const MultiSelect = component<ValueProps<readonly string[]>>("MultiSelect");
-export const ColorPicker = component<ValueProps<DuiColor>>("ColorPicker");
+export const ColorPicker = component<ValueProps<string>>("ColorPicker");
 export const KeyCapture = component<ValueProps<string>>("KeyCapture");
 export const FilePicker = component<ValueProps<string>>("FilePicker");
 export const Tooltip = component<TextProps>("Tooltip");

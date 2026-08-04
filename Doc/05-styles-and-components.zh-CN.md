@@ -50,6 +50,51 @@ Section:hover {
 
 这里的“作者接口存在”表示 TSX 能识别名称和参数，不等于每个组件已经完成正式交互和所有平台验收。使用前请同时查看 [当前能力和限制](implementation-status.zh-CN.md)。
 
+## 已有真实交互的基础控件
+
+当前以下控件已经直接使用 Dear ImGui 的输入能力，不再只是画一个外观：
+
+- `Button`：点击后执行 `onClick`。
+- `Toggle`：点击后把新的开关值交给 `onChange`。
+- `Slider`：拖动后把数值交给 `onChange`。
+- `TextInput`、`SearchBar`：编辑 UTF-8 文字并把新文字交给 `onChange`。
+- `NumberInput`：可键入数字，也可以按照 `step` 微调；`min`、`max` 会在交给 C# 前限制范围。
+- `Select`：显示当前选项，打开列表后选择新值；选项值可以统一使用字符串或统一使用数字。
+- `ColorPicker`：编辑红、绿、蓝和透明度，向 C# 返回 `#RRGGBB` 或 `#RRGGBBAA`。
+
+这些输入控件和按钮都支持 `disabled`。设为 `true` 后，界面会显示为不可操作状态，并且不会偷偷调用 C# 命令。
+
+```tsx
+<NumberInput
+  label="精确速度"
+  min={100}
+  max={1200}
+  step={10}
+  value={model.speed}
+  onChange={command.setSpeed}
+/>
+
+<Select
+  label="显示模式"
+  value={model.displayMode}
+  options={[
+    { label: "紧凑", value: "compact" },
+    { label: "平衡", value: "balanced" },
+  ]}
+  onChange={command.setDisplayMode}
+/>
+
+<ColorPicker
+  label="主题强调色"
+  value={model.accentColor}
+  onChange={command.setAccentColor}
+/>
+
+<Button text="导出" disabled={!model.enabled} onClick={command.exportConfiguration} />
+```
+
+`Select` 的 `label` 是玩家看到的文字，`value` 是交给 C# 的稳定值。这样以后修改中文显示，不会破坏已经保存的配置。
+
 `TextInput` 和 `SearchBar` 已接入 Dear ImGui 的原生 UTF-8 文本编辑，并通过 `onChange` 把新文字传给 C# 或页面局部状态。文字没有变化时会复用原生缓冲区，不会每帧重新生成托管字符串。中文输入法“已经确认的文字”可以进入输入框；拼音仍在选择期间的组合文字显示与候选窗口位置尚未完成实机验收。
 
 ## 参考截图风格怎样实现

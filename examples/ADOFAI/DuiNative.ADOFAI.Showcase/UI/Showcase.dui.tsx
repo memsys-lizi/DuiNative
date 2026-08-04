@@ -4,8 +4,10 @@ import {
   ColorPicker,
   For,
   If,
+  NumberInput,
   Page,
   SearchBar,
+  Select,
   Row,
   Section,
   Sidebar,
@@ -16,7 +18,6 @@ import {
   VirtualList,
   css,
   defineView,
-  type DuiColor,
   type DuiCommand,
 } from "@duinative/native";
 
@@ -25,7 +26,8 @@ interface ShowcaseModel {
   readonly advanced: boolean;
   readonly speed: number;
   readonly blur: number;
-  readonly accentColor: DuiColor;
+  readonly accentColor: string;
+  readonly displayMode: string;
   readonly status: string;
   readonly metrics: readonly Readonly<{
     id: number;
@@ -43,7 +45,8 @@ interface ShowcaseCommands {
   readonly setAdvanced: DuiCommand<readonly [value: boolean]>;
   readonly setSpeed: DuiCommand<readonly [value: number]>;
   readonly setBlur: DuiCommand<readonly [value: number]>;
-  readonly setAccentColor: DuiCommand<readonly [value: DuiColor]>;
+  readonly setAccentColor: DuiCommand<readonly [value: string]>;
+  readonly setDisplayMode: DuiCommand<readonly [value: string]>;
   readonly exportConfiguration: DuiCommand<readonly []>;
 }
 
@@ -95,6 +98,24 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
             value={model.speed}
             onChange={command.setSpeed}
           />
+          <NumberInput
+            label="精确速度"
+            min={100}
+            max={1200}
+            step={10}
+            value={model.speed}
+            onChange={command.setSpeed}
+          />
+          <Select
+            label="显示模式"
+            value={model.displayMode}
+            options={[
+              { label: "紧凑", value: "compact" },
+              { label: "平衡", value: "balanced" },
+              { label: "宽松", value: "comfortable" },
+            ]}
+            onChange={command.setDisplayMode}
+          />
           <Slider
             label="背景模糊"
             min={0}
@@ -117,7 +138,11 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
         </Section>
 
         <Section title="配置与调试">
-          <Button text="导出演示配置" onClick={command.exportConfiguration} />
+          <Button
+            text="导出演示配置"
+            disabled={!model.enabled}
+            onClick={command.exportConfiguration}
+          />
           <Text value="F8 打开或关闭界面；游戏中不运行 JavaScript。" />
         </Section>
 

@@ -76,6 +76,8 @@ public sealed class DuiNativeContext : IDisposable
             width,
             buffer.Pointer,
             new UIntPtr((uint)buffer.Capacity)) != 0;
+    public void BeginDisabled(bool disabled) => NativeMethods.dui_begin_disabled(disabled ? (byte)1 : (byte)0);
+    public void EndDisabled() => NativeMethods.dui_end_disabled();
     public bool ItemHovered => NativeMethods.dui_item_hovered() != 0;
     public bool ItemActive => NativeMethods.dui_item_active() != 0;
     public void DrawFilledRect(float x1, float y1, float x2, float y2, uint color, float rounding) =>
@@ -95,6 +97,42 @@ public sealed class DuiNativeContext : IDisposable
         float maximum,
         ref float value) =>
         NativeMethods.dui_slider_float(stableId.Pointer, x, y, width, minimum, maximum, ref value) != 0;
+    public bool InputNumber(
+        DuiUtf8String stableId,
+        float x,
+        float y,
+        float width,
+        float step,
+        ref float value) =>
+        NativeMethods.dui_input_float(stableId.Pointer, x, y, width, step, ref value) != 0;
+    public bool BeginCombo(
+        DuiUtf8String stableId,
+        float x,
+        float y,
+        float width,
+        DuiUtf8String preview) =>
+        NativeMethods.dui_combo_begin(stableId.Pointer, x, y, width, preview.Pointer) != 0;
+    public bool ComboItem(DuiUtf8String label, int index, bool selected) =>
+        NativeMethods.dui_combo_item(label.Pointer, index, selected ? (byte)1 : (byte)0) != 0;
+    public void EndCombo() => NativeMethods.dui_combo_end();
+    public bool ColorEdit(
+        DuiUtf8String stableId,
+        float x,
+        float y,
+        float width,
+        ref float red,
+        ref float green,
+        ref float blue,
+        ref float alpha) =>
+        NativeMethods.dui_color_edit4(
+            stableId.Pointer,
+            x,
+            y,
+            width,
+            ref red,
+            ref green,
+            ref blue,
+            ref alpha) != 0;
 
     public DuiNativeFontAtlas GetFontAtlas()
     {

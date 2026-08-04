@@ -12,12 +12,13 @@
 - ADOFAI 共享宿主和 Showcase 安装包；UMM 实机记录为 8/8 Mod 加载成功。
 - 系统中文字体加载、F8 切换、外部 `.duib` 热更新失败回退。
 - `TextInput` / `SearchBar` 的原生 UTF-8 编辑、C# `onChange` 回传和 Ctrl/Shift/Alt/Super 修饰键输入。
+- `Button`、`Toggle`、`Slider`、`NumberInput`、`Select`、`ColorPicker` 的原生交互，以及所有这些基础控件的 `disabled` 行为。
 - CLI、MSBuild、LSP、VS Code 扩展源码、Rider 插件源码、三平台 CI 和 SBOM 生成。
 
 ## 仍必须完成后才能发布 1.0.0
 
 - `<VirtualList>` 在 ADOFAI 中的滚动、裁剪、输入和长期内存实机验收，以及嵌套列表和列表项内部信号的完整传播。
-- 全部正式组件的交互、无障碍状态、动画、图表和高频原生数据源。
+- 其余正式组件的交互、键盘导航与无障碍状态、动画、图表和高频原生数据源。
 - 中文输入法尚未确认的组合文本、新 Input System、手柄、剪贴板跨平台实测及通用输入拦截。
 - Built-in/URP/HDRP 三套真实背景模糊与安全退化的完整矩阵。
 - 多 Mod 注册、卸载、字体/纹理共享、错误隔离和大版本并存压力测试。

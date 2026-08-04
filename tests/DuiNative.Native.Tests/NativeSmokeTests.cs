@@ -39,6 +39,27 @@ public sealed class NativeSmokeTests
             context.InputText(inputId, 20, 80, 200, input);
             Assert.Equal("中文输入", input.ReadChanged());
         }
+        using (var numberId = new DuiUtf8String("##native-number"))
+        using (var comboId = new DuiUtf8String("##native-combo"))
+        using (var colorId = new DuiUtf8String("##native-color"))
+        using (var preview = new DuiUtf8String("平衡"))
+        using (var option = new DuiUtf8String("平衡"))
+        {
+            var number = 12.5f;
+            context.InputNumber(numberId, 20, 120, 200, 0.5f, ref number);
+            context.BeginDisabled(true);
+            if (context.BeginCombo(comboId, 20, 160, 200, preview))
+            {
+                context.ComboItem(option, 0, true);
+                context.EndCombo();
+            }
+            context.EndDisabled();
+            var red = 0.4f;
+            var green = 0.9f;
+            var blue = 0.7f;
+            var alpha = 1f;
+            context.ColorEdit(colorId, 20, 200, 200, ref red, ref green, ref blue, ref alpha);
+        }
         using (var listId = new DuiUtf8String("##native-virtual-list"))
         {
             context.BeginVirtualList(

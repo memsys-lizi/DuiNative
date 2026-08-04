@@ -13,6 +13,7 @@ public sealed class ShowcaseModel
         Speed = new DuiSignal<float>(800);
         Blur = new DuiSignal<float>(18);
         AccentColor = new DuiSignal<string>("#63E6C2");
+        DisplayMode = new DuiSignal<string>("balanced");
         Status = new DuiSignal<string>("DuiNative 已连接到 ADOFAI");
         Metrics = new DuiList<ShowcaseMetric>();
         Metrics.Add(new ShowcaseMetric(1, "运行时", "C# / Yoga / Dear ImGui"));
@@ -30,6 +31,7 @@ public sealed class ShowcaseModel
     [DuiValue] public DuiSignal<float> Speed { get; }
     [DuiValue] public DuiSignal<float> Blur { get; }
     [DuiValue] public DuiSignal<string> AccentColor { get; }
+    [DuiValue] public DuiSignal<string> DisplayMode { get; }
     [DuiValue] public DuiSignal<string> Status { get; }
     [DuiValue] public DuiList<ShowcaseMetric> Metrics { get; }
     [DuiValue] public DuiList<ShowcaseLogEntry> LogEntries { get; }
@@ -63,6 +65,13 @@ public sealed class ShowcaseModel
     public void SetAccentColor(string value)
     {
         AccentColor.Value = value;
+    }
+
+    [DuiCommand]
+    public void SetDisplayMode(string value)
+    {
+        DisplayMode.Value = value;
+        Status.Value = "显示模式已切换为 " + value;
     }
 
     [DuiCommand]

@@ -199,6 +199,14 @@ uint8_t dui_input_text(
         ImGuiInputTextFlags_None) ? 1 : 0;
 }
 
+void dui_begin_disabled(uint8_t disabled) {
+    ImGui::BeginDisabled(disabled != 0);
+}
+
+void dui_end_disabled() {
+    ImGui::EndDisabled();
+}
+
 uint8_t dui_item_hovered() {
     return ImGui::IsItemHovered() ? 1 : 0;
 }
@@ -254,6 +262,75 @@ uint8_t dui_slider_float(
     ImGui::SetCursorScreenPos(ImVec2(x, y));
     ImGui::SetNextItemWidth(width);
     return ImGui::SliderFloat(stable_id, value, minimum, maximum, "%.3f") ? 1 : 0;
+}
+
+uint8_t dui_input_float(
+    const char* stable_id,
+    float x,
+    float y,
+    float width,
+    float step,
+    float* value) {
+    if (value == nullptr) return 0;
+    ImGui::SetCursorScreenPos(ImVec2(x, y));
+    ImGui::SetNextItemWidth(width);
+    return ImGui::InputFloat(
+        stable_id == nullptr ? "##DuiNative.NumberInput" : stable_id,
+        value,
+        step,
+        step > 0.0F ? step * 10.0F : 0.0F,
+        "%.3f") ? 1 : 0;
+}
+
+uint8_t dui_combo_begin(
+    const char* stable_id,
+    float x,
+    float y,
+    float width,
+    const char* preview) {
+    ImGui::SetCursorScreenPos(ImVec2(x, y));
+    ImGui::SetNextItemWidth(width);
+    return ImGui::BeginCombo(
+        stable_id == nullptr ? "##DuiNative.Select" : stable_id,
+        preview == nullptr ? "" : preview) ? 1 : 0;
+}
+
+uint8_t dui_combo_item(const char* label, int32_t index, uint8_t selected) {
+    ImGui::PushID(index);
+    const auto chosen = ImGui::Selectable(label == nullptr ? "" : label, selected != 0);
+    if (selected != 0) ImGui::SetItemDefaultFocus();
+    ImGui::PopID();
+    return chosen ? 1 : 0;
+}
+
+void dui_combo_end() {
+    ImGui::EndCombo();
+}
+
+uint8_t dui_color_edit4(
+    const char* stable_id,
+    float x,
+    float y,
+    float width,
+    float* red,
+    float* green,
+    float* blue,
+    float* alpha) {
+    if (red == nullptr || green == nullptr || blue == nullptr || alpha == nullptr) return 0;
+    float color[4] = {*red, *green, *blue, *alpha};
+    ImGui::SetCursorScreenPos(ImVec2(x, y));
+    ImGui::SetNextItemWidth(width);
+    const auto changed = ImGui::ColorEdit4(
+        stable_id == nullptr ? "##DuiNative.ColorPicker" : stable_id,
+        color,
+        ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_AlphaPreviewHalf);
+    if (changed) {
+        *red = color[0];
+        *green = color[1];
+        *blue = color[2];
+        *alpha = color[3];
+    }
+    return changed ? 1 : 0;
 }
 
 const uint8_t* dui_font_atlas_rgba32(int32_t* width, int32_t* height, int32_t* bytes_per_pixel) {

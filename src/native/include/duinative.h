@@ -84,6 +84,8 @@ DUINATIVE_API uint8_t dui_input_text(
     float width,
     char* buffer,
     size_t capacity);
+DUINATIVE_API void dui_begin_disabled(uint8_t disabled);
+DUINATIVE_API void dui_end_disabled(void);
 DUINATIVE_API uint8_t dui_item_hovered(void);
 DUINATIVE_API uint8_t dui_item_active(void);
 DUINATIVE_API void dui_text_size(const char* text, float* width, float* height);
@@ -104,6 +106,30 @@ DUINATIVE_API uint8_t dui_slider_float(
     float minimum,
     float maximum,
     float* value);
+DUINATIVE_API uint8_t dui_input_float(
+    const char* stable_id,
+    float x,
+    float y,
+    float width,
+    float step,
+    float* value);
+DUINATIVE_API uint8_t dui_combo_begin(
+    const char* stable_id,
+    float x,
+    float y,
+    float width,
+    const char* preview);
+DUINATIVE_API uint8_t dui_combo_item(const char* label, int32_t index, uint8_t selected);
+DUINATIVE_API void dui_combo_end(void);
+DUINATIVE_API uint8_t dui_color_edit4(
+    const char* stable_id,
+    float x,
+    float y,
+    float width,
+    float* red,
+    float* green,
+    float* blue,
+    float* alpha);
 
 DUINATIVE_API const uint8_t* dui_font_atlas_rgba32(
     int32_t* width,

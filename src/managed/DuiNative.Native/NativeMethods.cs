@@ -92,6 +92,12 @@ internal static class NativeMethods
         UIntPtr capacity);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_begin_disabled(byte disabled);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_end_disabled();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern byte dui_item_hovered();
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
@@ -121,6 +127,40 @@ internal static class NativeMethods
         float minimum,
         float maximum,
         ref float value);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_input_float(
+        IntPtr stableId,
+        float x,
+        float y,
+        float width,
+        float step,
+        ref float value);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_combo_begin(
+        IntPtr stableId,
+        float x,
+        float y,
+        float width,
+        IntPtr preview);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_combo_item(IntPtr label, int index, byte selected);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_combo_end();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_color_edit4(
+        IntPtr stableId,
+        float x,
+        float y,
+        float width,
+        ref float red,
+        ref float green,
+        ref float blue,
+        ref float alpha);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern IntPtr dui_font_atlas_rgba32(out int width, out int height, out int bytesPerPixel);
