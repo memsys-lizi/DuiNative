@@ -2,7 +2,7 @@
   "Id": "DuiNative.Host.v1",
   "DisplayName": "DuiNative Shared Host v1",
   "Author": "memsys-lizi",
-  "Version": "0.1.0",
+  "Version": "1.0.0",
   "ManagerVersion": "0.27.0",
   "AssemblyName": "DuiNative.Host.v1.dll",
   "EntryMethod": "DuiNative.Host.V1.Main.Load"

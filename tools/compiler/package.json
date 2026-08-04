@@ -1,6 +1,6 @@
 {
   "name": "@duinative/compiler",
-  "version": "0.1.0-dev",
+  "version": "1.0.0",
   "description": "Static TSX compiler and CLI for DuiNative",
   "type": "module",
   "bin": {
@@ -26,7 +26,7 @@
     "vscode-languageserver-textdocument": "1.0.12"
   },
   "peerDependencies": {
-    "@duinative/native": "0.1.0-dev"
+    "@duinative/native": "1.0.0"
   },
   "devDependencies": {
     "@duinative/native": "workspace:*",

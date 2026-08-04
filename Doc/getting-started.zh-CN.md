@@ -33,8 +33,8 @@ pnpm exec dui doctor
 
 当前项目还没有公开发布这些软件包，所以仓库内暂时生成了可复制给测试开发者的离线文件：
 
-- `artifacts/npm/duinative-native-0.1.0-dev.tgz`
-- `artifacts/npm/duinative-compiler-0.1.0-dev.tgz`
+- `artifacts/npm/duinative-native-1.0.0.tgz`
+- `artifacts/npm/duinative-compiler-1.0.0.tgz`
 - `artifacts/editors/duinative-vscode.vsix`
 
 把这三个文件复制到另一台开发电脑后，可以直接离线建立项目：
@@ -43,7 +43,7 @@ pnpm exec dui doctor
 mkdir MyMod
 cd MyMod
 pnpm init
-pnpm add -D "工具目录/duinative-native-0.1.0-dev.tgz" "工具目录/duinative-compiler-0.1.0-dev.tgz"
+pnpm add -D "工具目录/duinative-native-1.0.0.tgz" "工具目录/duinative-compiler-1.0.0.tgz"
 pnpm exec dui create .
 pnpm install
 pnpm exec dui doctor

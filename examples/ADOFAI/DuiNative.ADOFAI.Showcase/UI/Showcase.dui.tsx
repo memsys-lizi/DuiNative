@@ -357,7 +357,7 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
         </Section>
 
         <StatusBar>
-          <Text value="DuiNative 0.1.0-dev" />
+          <Text value="DuiNative 1.0.0" />
         </StatusBar>
 
         <Dialog

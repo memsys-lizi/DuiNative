@@ -2,10 +2,10 @@
   "Id": "DuiNative.ADOFAI.Showcase",
   "DisplayName": "DuiNative UI Showcase",
   "Author": "memsys-lizi",
-  "Version": "0.1.0",
+  "Version": "1.0.0",
   "ManagerVersion": "0.27.0",
   "Requirements": [
-    "DuiNative.Host.v1-0.1.0"
+    "DuiNative.Host.v1-1.0.0"
   ],
   "LoadAfter": [
     "DuiNative.Host.v1"

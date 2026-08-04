@@ -2,7 +2,7 @@
   "name": "duinative-vscode",
   "displayName": "DuiNative",
   "description": "Diagnostics, build, preview and navigation support for DuiNative TSX views.",
-  "version": "0.1.0-dev",
+  "version": "1.0.0",
   "publisher": "memsys-lizi",
   "license": "MIT",
   "engines": {

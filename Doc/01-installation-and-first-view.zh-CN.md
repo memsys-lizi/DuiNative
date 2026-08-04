@@ -37,10 +37,10 @@ code .
 powershell -File eng/package-developer.ps1 -Configuration Release
 ```
 
-最终文件是 `artifacts/DuiNative.WindowsMono.SDK-0.1.0-dev.zip`，其中包含：
+最终文件是 `artifacts/DuiNative.WindowsMono.SDK-1.0.0.zip`，其中包含：
 
-- `npm/duinative-native-0.1.0-dev.tgz`：TSX 标签和参数说明安装包。
-- `npm/duinative-compiler-0.1.0-dev.tgz`：检查、编译、打包工具安装包。
+- `npm/duinative-native-1.0.0.tgz`：TSX 标签和参数说明安装包。
+- `npm/duinative-compiler-1.0.0.tgz`：检查、编译、打包工具安装包。
 - `nuget/*.nupkg`：C# 模型、运行时和自动构建包。
 - `editor/duinative-vscode.vsix`：VS Code 插件安装文件。
 - `runtime/*.zip`：Windows 共享宿主和 ADOFAI Showcase。
@@ -55,7 +55,7 @@ powershell -File eng/package-developer.ps1 -Configuration Release
 New-Item -ItemType Directory MyMod
 Set-Location MyMod
 pnpm init
-pnpm add -D "开发包目录/npm/duinative-native-0.1.0-dev.tgz" "开发包目录/npm/duinative-compiler-0.1.0-dev.tgz"
+pnpm add -D "开发包目录/npm/duinative-native-1.0.0.tgz" "开发包目录/npm/duinative-compiler-1.0.0.tgz"
 pnpm exec dui create .
 pnpm install
 pnpm exec dui doctor
@@ -65,7 +65,7 @@ code .
 
 `dui doctor` 全部显示 `OK` 才算环境完整。仓库的自动测试会在系统临时目录执行同样的隔离安装，确保它没有偷偷使用源码仓库。
 
-当前 `0.1.0-dev` 整合包已经在仓库之外的 Windows 临时目录实际走通过一次完整流程：安装两个本地 `.tgz`、执行 `dui create`、再次安装依赖、执行 `dui doctor`，最后生成 `obj/dui/Main.duib`。新建命令还会统一 pnpm 版本说明，避免 `pnpm init` 和 DuiNative 分别写入不同版本而反复报警。
+当前 `1.0.0` 整合包已经在仓库之外的 Windows 临时目录实际走通过一次完整流程：安装两个本地 `.tgz`、执行 `dui create`、再次安装依赖、执行 `dui doctor`，最后生成 `obj/dui/Main.duib`。新建命令还会统一 pnpm 版本说明，避免 `pnpm init` 和 DuiNative 分别写入不同版本而反复报警。
 
 ## 4. 第一个 `.dui.tsx`
 
@@ -106,9 +106,9 @@ pnpm exec dui build
 离线开发包中的 C# 基础安装命令如下，`开发包目录` 指解压后的根目录：
 
 ```powershell
-dotnet add package DuiNative.Contracts --version 0.1.0-dev --source "开发包目录/nuget"
-dotnet add package DuiNative.ModelGenerator --version 0.1.0-dev --source "开发包目录/nuget"
-dotnet add package DuiNative.Build --version 0.1.0-dev --source "开发包目录/nuget"
+dotnet add package DuiNative.Contracts --version 1.0.0 --source "开发包目录/nuget"
+dotnet add package DuiNative.ModelGenerator --version 1.0.0 --source "开发包目录/nuget"
+dotnet add package DuiNative.Build --version 1.0.0 --source "开发包目录/nuget"
 dotnet build
 ```
 

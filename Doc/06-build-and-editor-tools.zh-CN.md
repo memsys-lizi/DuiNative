@@ -44,7 +44,7 @@ powershell -File eng/dev-adofai-ui.ps1 -DeployOnce
 
 ## MSBuild
 
-`DuiNative.Build` 的目标是让普通 `dotnet build` 自动完成模型说明生成、TSX 检查、`.duib` 构建、打包和复制。当前包与构建入口已经存在，但仍需在更多旧 Mod 工程和不同操作系统上验证。
+`DuiNative.Build` 让普通 `dotnet build` 自动完成 TSX 检查、`.duib` 构建和复制；C# 源码生成器同时产生快速模型连接代码。当前 Windows Mono 开发包已在仓库外项目完成这条构建链路。
 
 构建包会优先寻找项目自己的 `node_modules/@duinative/compiler`，然后通过 Node.js 运行它。因此开发者只需要在项目中执行过 `pnpm install`，不用把 `dui` 安装成整台电脑都能访问的全局命令。只有项目内没有编译器包时，才回退查找全局 `dui`。特殊工程仍可在项目文件中设置 `DuiCompilerCommand` 覆盖这个选择。
 

@@ -1,6 +1,6 @@
 {
   "name": "@duinative/native",
-  "version": "0.1.0-dev",
+  "version": "1.0.0",
   "description": "Compile-time TSX types and markers for DuiNative",
   "type": "module",
   "main": "./dist/index.js",

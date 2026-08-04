@@ -181,9 +181,11 @@ Keys.SetDown(1, false);
 
 ## 为什么不每帧使用字符串查找
 
-C# 生成器会根据 `[DuiModel]`、`[DuiValue]` 和 `[DuiCommand]` 生成直接调用代码，同时生成 TSX 需要的 `.d.ts` 数据说明。运行时因此不必每帧拿着属性名字去反复搜索 C# 对象。
+C# 生成器会根据 `[DuiModel]`、`[DuiValue]` 和 `[DuiCommand]` 生成直接调用代码。运行时因此不必每帧拿着属性名字去反复搜索 C# 对象。
 
 生成代码使用 Unity Mono 老项目也能识别的 C# 写法，不要求项目启用文件范围命名空间或可空引用类型。当前开发包已经在默认 C# 7.3 的独立 `.NET Standard 2.0` 项目中生成适配器并成功编译。
+
+`1.0.0` 中，TSX 使用的数据接口写在 `.dui.tsx` 或单独的 TypeScript 类型文件里。它的作用是让编辑器知道 `model.status` 是文字、`command.save` 是按钮可以调用的操作。开发者修改 C# 名称或参数后，需要同步修改这份接口；TypeScript 会检查 TSX 是否符合这份接口，游戏加载时也会报告缺失的数据绑定。
 
 老 Mod 工程如果无法运行生成器，可以使用：
 
@@ -191,7 +193,7 @@ C# 生成器会根据 `[DuiModel]`、`[DuiValue]` 和 `[DuiCommand]` 生成直�
 dui generate-model 模型清单.json obj/dui/models.d.ts
 ```
 
-当前命令行生成入口已存在；完整的老项目教程和多模型合并规则会随兼容矩阵继续补齐。
+这个命令只接受维护者或旧工程明确提供的模型清单，不会自行扫描任意 C# 项目。普通项目直接使用 C# 生成器，并维护对应的 TypeScript 接口即可。
 
 ## 生命周期和多 Mod
 
