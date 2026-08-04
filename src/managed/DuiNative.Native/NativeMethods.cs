@@ -238,6 +238,9 @@ internal static class NativeMethods
     internal static extern void dui_layout_set_flex_grow(IntPtr node, float value);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_layout_set_position_type(IntPtr node, int value);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void dui_layout_set_align_items(IntPtr node, int value);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]

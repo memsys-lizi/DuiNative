@@ -23,6 +23,13 @@ public enum DuiLayoutEdge
     All = 8
 }
 
+public enum DuiPositionType
+{
+    Static = 0,
+    Relative = 1,
+    Absolute = 2
+}
+
 public sealed class DuiLayoutNode : IDisposable
 {
     private IntPtr _handle;
@@ -56,6 +63,8 @@ public sealed class DuiLayoutNode : IDisposable
     public void SetFlexDirection(DuiFlexDirection value) =>
         NativeMethods.dui_layout_set_flex_direction(Handle, (int)value);
     public void SetFlexGrow(float value) => NativeMethods.dui_layout_set_flex_grow(Handle, value);
+    public void SetPositionType(DuiPositionType value) =>
+        NativeMethods.dui_layout_set_position_type(Handle, (int)value);
     public void SetAlignItems(int value) => NativeMethods.dui_layout_set_align_items(Handle, value);
     public void SetJustifyContent(int value) => NativeMethods.dui_layout_set_justify_content(Handle, value);
     public void SetVisible(bool value) => NativeMethods.dui_layout_set_display(Handle, value ? 1 : 0);

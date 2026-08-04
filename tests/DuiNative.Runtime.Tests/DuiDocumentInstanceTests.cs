@@ -41,6 +41,26 @@ public sealed class DuiDocumentInstanceTests
     }
 
     [Fact]
+    public void CollapsedSectionHidesChildrenButKeepsHeaderVisible()
+    {
+        var section = Node(0, "Section");
+        var child = Node(1, "Text", section);
+        section.Children = new[] { child };
+        section.SetProperty("collapsible", true);
+
+        Assert.True(section.IsVisibleInTree());
+        Assert.True(child.IsVisibleInTree());
+
+        section.SetProperty("open", false);
+        Assert.True(section.IsVisibleInTree());
+        Assert.False(child.IsVisibleInTree());
+        Assert.True(section.LayoutDirty);
+
+        section.SetProperty("open", true);
+        Assert.True(child.IsVisibleInTree());
+    }
+
+    [Fact]
     public void OnlyReevaluatesBindingsDependingOnChangedValue()
     {
         using var stream = FixtureData.OpenValid();

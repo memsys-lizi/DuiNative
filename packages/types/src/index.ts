@@ -122,6 +122,7 @@ interface SectionProps extends ContainerProps {
   title?: string;
   collapsible?: boolean;
   open?: boolean;
+  onOpenChange?: DuiCommand<readonly [open: boolean]>;
 }
 
 interface SidebarProps extends ContainerProps {
@@ -165,6 +166,20 @@ interface ProgressProps extends ValueProps<number> {
   max?: number;
 }
 
+interface DialogProps extends ContainerProps {
+  title?: string;
+  open: boolean;
+  closeOnBackdrop?: boolean;
+  onClose?: DuiCommand<readonly []>;
+}
+
+interface ToastProps extends CommonProps {
+  title?: string;
+  text: string;
+  kind?: "info" | "success" | "warning" | "error";
+  onDismiss?: DuiCommand<readonly []>;
+}
+
 interface InputProps extends ValueProps<string> {
   placeholder?: string;
   error?: string | null;
@@ -204,8 +219,8 @@ export const ColorPicker = component<ValueProps<string>>("ColorPicker");
 export const KeyCapture = component<ValueProps<string>>("KeyCapture");
 export const FilePicker = component<ValueProps<string>>("FilePicker");
 export const Tooltip = component<TextProps>("Tooltip");
-export const Toast = component<TextProps>("Toast");
-export const Dialog = component<SectionProps>("Dialog");
+export const Toast = component<ToastProps>("Toast");
+export const Dialog = component<DialogProps>("Dialog");
 export const ContextMenu = component<ContainerProps>("ContextMenu");
 export const Progress = component<ProgressProps>("Progress");
 export const Spinner = component<CommonProps>("Spinner");

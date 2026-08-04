@@ -69,6 +69,10 @@ public sealed class UiNode
     {
         for (UiNode? current = this; current != null; current = current.Parent)
         {
+            if (!ReferenceEquals(current, this) && current.IsCollapsedContainer())
+            {
+                return false;
+            }
             if (!current.IsLocallyVisible())
             {
                 return false;
@@ -76,6 +80,17 @@ public sealed class UiNode
         }
 
         return true;
+    }
+
+    private bool IsCollapsedContainer()
+    {
+        if ((Type != "Section" && Type != "NavigationGroup") ||
+            !DuiValue.ToBoolean(GetProperty("collapsible")))
+        {
+            return false;
+        }
+
+        return GetProperty("open") is bool open && !open;
     }
 
     private bool IsLocallyVisible()
@@ -93,6 +108,11 @@ public sealed class UiNode
         if (Type == "If")
         {
             return DuiValue.ToBoolean(GetProperty("when"));
+        }
+
+        if (Type == "Dialog" && GetProperty("open") is bool open && !open)
+        {
+            return false;
         }
 
         if (Type != "Case" || Parent?.Type != "Switch")
@@ -180,6 +200,7 @@ internal static class DuiPropertyMetadata
             case "display":
             case "visible":
             case "when":
+            case "open":
             case "__virtual-offset-y":
             case "__virtual-row-height":
             case "width":

@@ -112,4 +112,29 @@ public sealed class NativeSmokeTests
         Assert.Equal(0, child.Width, 2);
         Assert.Equal(0, child.Height, 2);
     }
+
+    [Fact]
+    public void AbsoluteOverlayDoesNotTakeSpaceFromNormalContent()
+    {
+        using var root = new DuiLayoutNode();
+        using var first = new DuiLayoutNode();
+        using var overlay = new DuiLayoutNode();
+        using var second = new DuiLayoutNode();
+        root.SetWidth(800);
+        root.SetHeight(600);
+        first.SetHeight(100);
+        overlay.SetWidth(300);
+        overlay.SetHeight(200);
+        overlay.SetPositionType(DuiPositionType.Absolute);
+        second.SetHeight(100);
+        root.InsertChild(first, 0);
+        root.InsertChild(overlay, 1);
+        root.InsertChild(second, 2);
+
+        root.Calculate(800, 600);
+
+        Assert.Equal(0, first.Top, 2);
+        Assert.Equal(100, second.Top, 2);
+        Assert.Equal(300, overlay.Width, 2);
+    }
 }

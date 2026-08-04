@@ -92,6 +92,9 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
         var layout = _layoutNodes[node.Id];
         var type = node.Type;
         layout.SetVisible(node.IsVisibleInTree());
+        layout.SetPositionType(type == "Dialog" || type == "Toast"
+            ? DuiPositionType.Absolute
+            : DuiPositionType.Relative);
         layout.SetFlexDirection(type == "AppShell" || type == "Row" || type == "FormRow"
             ? DuiFlexDirection.Row
             : DuiFlexDirection.Column);
@@ -128,6 +131,15 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
         else if (type == "Page")
         {
             layout.SetFlexGrow(1);
+        }
+        else if (type == "Dialog")
+        {
+            layout.SetWidth(Number(node, "width", 520) * scale);
+        }
+        else if (type == "Toast")
+        {
+            layout.SetWidth(Number(node, "width", 360) * scale);
+            layout.SetHeight(Number(node, "height", 72) * scale);
         }
         else if (IsControl(type))
         {

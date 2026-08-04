@@ -178,6 +178,7 @@ DUINATIVE_API void dui_layout_set_width_percent(DuiLayoutNode* node, float value
 DUINATIVE_API void dui_layout_set_height_percent(DuiLayoutNode* node, float value);
 DUINATIVE_API void dui_layout_set_flex_direction(DuiLayoutNode* node, int32_t direction);
 DUINATIVE_API void dui_layout_set_flex_grow(DuiLayoutNode* node, float value);
+DUINATIVE_API void dui_layout_set_position_type(DuiLayoutNode* node, int32_t value);
 DUINATIVE_API void dui_layout_set_align_items(DuiLayoutNode* node, int32_t value);
 DUINATIVE_API void dui_layout_set_justify_content(DuiLayoutNode* node, int32_t value);
 DUINATIVE_API void dui_layout_set_display(DuiLayoutNode* node, int32_t visible);

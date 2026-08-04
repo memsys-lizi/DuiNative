@@ -2,6 +2,7 @@ import {
   AppShell,
   Button,
   ColorPicker,
+  Dialog,
   For,
   If,
   MultiSelect,
@@ -18,6 +19,7 @@ import {
   Spinner,
   StatusBar,
   Text,
+  Toast,
   Toggle,
   VirtualList,
   css,
@@ -28,6 +30,7 @@ import {
 interface ShowcaseModel {
   readonly enabled: boolean;
   readonly advanced: boolean;
+  readonly parametersOpen: boolean;
   readonly speed: number;
   readonly blur: number;
   readonly accentColor: string;
@@ -35,6 +38,8 @@ interface ShowcaseModel {
   readonly speedRange: readonly [number, number];
   readonly activePanels: readonly string[];
   readonly loadProgress: number;
+  readonly dialogOpen: boolean;
+  readonly toastVisible: boolean;
   readonly status: string;
   readonly metrics: readonly Readonly<{
     id: number;
@@ -50,12 +55,17 @@ interface ShowcaseModel {
 interface ShowcaseCommands {
   readonly setEnabled: DuiCommand<readonly [value: boolean]>;
   readonly setAdvanced: DuiCommand<readonly [value: boolean]>;
+  readonly setParametersOpen: DuiCommand<readonly [value: boolean]>;
   readonly setSpeed: DuiCommand<readonly [value: number]>;
   readonly setBlur: DuiCommand<readonly [value: number]>;
   readonly setAccentColor: DuiCommand<readonly [value: string]>;
   readonly setDisplayMode: DuiCommand<readonly [value: string]>;
   readonly setSpeedRange: DuiCommand<readonly [value: readonly [number, number]]>;
   readonly setActivePanels: DuiCommand<readonly [value: readonly string[]]>;
+  readonly openDialog: DuiCommand<readonly []>;
+  readonly closeDialog: DuiCommand<readonly []>;
+  readonly showToast: DuiCommand<readonly []>;
+  readonly dismissToast: DuiCommand<readonly []>;
   readonly exportConfiguration: DuiCommand<readonly []>;
 }
 
@@ -99,7 +109,12 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
           <Text value={model.status} />
         </Section>
 
-        <Section title="实时参数" collapsible>
+        <Section
+          title="实时参数"
+          collapsible
+          open={model.parametersOpen}
+          onOpenChange={command.setParametersOpen}
+        >
           <Slider
             label="飞行速度"
             min={100}
@@ -171,6 +186,8 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
             disabled={!model.enabled}
             onClick={command.exportConfiguration}
           />
+          <Button text="打开原生对话框" onClick={command.openDialog} />
+          <Button text="显示右上角通知" onClick={command.showToast} />
           <Progress label="资源载入进度" min={0} max={1} value={model.loadProgress} />
           <Row>
             <Spinner />
@@ -203,6 +220,25 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
         <StatusBar>
           <Text value="DuiNative 0.1.0-dev" />
         </StatusBar>
+
+        <Dialog
+          title="确认应用演示配置"
+          open={model.dialogOpen}
+          closeOnBackdrop
+          onClose={command.closeDialog}
+        >
+          <Text value="这是由 .dui.tsx 声明、由游戏端原生绘制的对话框。" />
+          <Button text="确认并关闭" onClick={command.closeDialog} />
+        </Dialog>
+
+        <If when={model.toastVisible}>
+          <Toast
+            title="DuiNative"
+            text="通知组件已由 C# 状态控制。"
+            kind="success"
+            onDismiss={command.dismissToast}
+          />
+        </If>
       </Page>
     </AppShell>
   );

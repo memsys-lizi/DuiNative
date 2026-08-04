@@ -10,6 +10,7 @@ public sealed class ShowcaseModel
     {
         Enabled = new DuiSignal<bool>(true);
         Advanced = new DuiSignal<bool>(false);
+        ParametersOpen = new DuiSignal<bool>(true);
         Speed = new DuiSignal<float>(800);
         Blur = new DuiSignal<float>(18);
         AccentColor = new DuiSignal<string>("#63E6C2");
@@ -17,6 +18,8 @@ public sealed class ShowcaseModel
         SpeedRange = new DuiSignal<float[]>(new[] { 300f, 1000f });
         ActivePanels = new DuiSignal<string[]>(new[] { "frame-time", "key-viewer" });
         LoadProgress = new DuiSignal<float>(0.68f);
+        DialogOpen = new DuiSignal<bool>(false);
+        ToastVisible = new DuiSignal<bool>(false);
         Status = new DuiSignal<string>("DuiNative 已连接到 ADOFAI");
         Metrics = new DuiList<ShowcaseMetric>();
         Metrics.Add(new ShowcaseMetric(1, "运行时", "C# / Yoga / Dear ImGui"));
@@ -31,6 +34,7 @@ public sealed class ShowcaseModel
 
     [DuiValue] public DuiSignal<bool> Enabled { get; }
     [DuiValue] public DuiSignal<bool> Advanced { get; }
+    [DuiValue] public DuiSignal<bool> ParametersOpen { get; }
     [DuiValue] public DuiSignal<float> Speed { get; }
     [DuiValue] public DuiSignal<float> Blur { get; }
     [DuiValue] public DuiSignal<string> AccentColor { get; }
@@ -38,6 +42,8 @@ public sealed class ShowcaseModel
     [DuiValue] public DuiSignal<float[]> SpeedRange { get; }
     [DuiValue] public DuiSignal<string[]> ActivePanels { get; }
     [DuiValue] public DuiSignal<float> LoadProgress { get; }
+    [DuiValue] public DuiSignal<bool> DialogOpen { get; }
+    [DuiValue] public DuiSignal<bool> ToastVisible { get; }
     [DuiValue] public DuiSignal<string> Status { get; }
     [DuiValue] public DuiList<ShowcaseMetric> Metrics { get; }
     [DuiValue] public DuiList<ShowcaseLogEntry> LogEntries { get; }
@@ -53,6 +59,12 @@ public sealed class ShowcaseModel
     public void SetAdvanced(bool value)
     {
         Advanced.Value = value;
+    }
+
+    [DuiCommand]
+    public void SetParametersOpen(bool value)
+    {
+        ParametersOpen.Value = value;
     }
 
     [DuiCommand]
@@ -96,6 +108,30 @@ public sealed class ShowcaseModel
     {
         ActivePanels.Value = value ?? Array.Empty<string>();
         Status.Value = "已启用 " + ActivePanels.Value.Length + " 个面板";
+    }
+
+    [DuiCommand]
+    public void OpenDialog()
+    {
+        DialogOpen.Value = true;
+    }
+
+    [DuiCommand]
+    public void CloseDialog()
+    {
+        DialogOpen.Value = false;
+    }
+
+    [DuiCommand]
+    public void ShowToast()
+    {
+        ToastVisible.Value = true;
+    }
+
+    [DuiCommand]
+    public void DismissToast()
+    {
+        ToastVisible.Value = false;
     }
 
     [DuiCommand]

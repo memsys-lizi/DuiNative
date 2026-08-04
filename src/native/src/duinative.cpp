@@ -514,6 +514,12 @@ void dui_layout_set_flex_grow(DuiLayoutNode* node, float value) {
     if (node != nullptr) YGNodeStyleSetFlexGrow(node->yoga, value);
 }
 
+void dui_layout_set_position_type(DuiLayoutNode* node, int32_t value) {
+    if (node != nullptr) {
+        YGNodeStyleSetPositionType(node->yoga, static_cast<YGPositionType>(value));
+    }
+}
+
 void dui_layout_set_align_items(DuiLayoutNode* node, int32_t value) {
     if (node != nullptr) YGNodeStyleSetAlignItems(node->yoga, static_cast<YGAlign>(value));
 }

@@ -123,6 +123,52 @@ Section:hover {
 
 `RangeSlider` 的 C# 值和命令参数当前使用 `float[]`，数组中前两个数字分别是起点和终点。`MultiSelect` 的 C# 值和命令参数使用 `string[]`。这两种控件只会在玩家实际修改时建立新数组，静止显示时会复用已有数据。
 
+## 可折叠分组
+
+`Section` 和 `NavigationGroup` 可以由 C# 或页面局部状态控制展开与折叠：
+
+```tsx
+<Section
+  title="高级设置"
+  collapsible
+  open={model.advancedOpen}
+  onOpenChange={command.setAdvancedOpen}
+>
+  <Text value="只有展开时才参与绘制和布局" />
+</Section>
+```
+
+`open` 为 `false` 时，子组件不是简单地变透明，而是完全退出布局，因此不会留下空白，也不会继续接受鼠标输入。标题行仍然保留，玩家点击标题行时会调用 `onOpenChange`。
+
+如果只写 `collapsible` 而没有提供 `open` 和 `onOpenChange`，分组会保持展开；它不会在运行时偷偷保存一份无法被 C# 知道的状态。
+
+## 对话框和右上角通知
+
+```tsx
+<Dialog
+  title="确认操作"
+  open={model.dialogOpen}
+  closeOnBackdrop
+  onClose={command.closeDialog}
+>
+  <Text value="确定要应用这项设置吗？" />
+  <Button text="确认" onClick={command.applyAndClose} />
+</Dialog>
+
+<If when={model.toastVisible}>
+  <Toast
+    title="保存成功"
+    text="配置已经写入。"
+    kind="success"
+    onDismiss={command.dismissToast}
+  />
+</If>
+```
+
+`Dialog` 会浮在页面中央，并添加遮罩；它使用独立布局，不会挤压后面的页面。右上角可以同时显示多条 `Toast`，框架会自动向下排列。`kind` 可用 `info`、`success`、`warning`、`error`。
+
+当前鼠标关闭、遮罩关闭和 C# 状态同步已经接通。对话框的 Tab 焦点循环、Escape 关闭和屏幕阅读器说明仍属于后续输入与无障碍阶段，因此当前文档不会宣称它们已经完成。
+
 `TextInput` 和 `SearchBar` 已接入 Dear ImGui 的原生 UTF-8 文本编辑，并通过 `onChange` 把新文字传给 C# 或页面局部状态。文字没有变化时会复用原生缓冲区，不会每帧重新生成托管字符串。中文输入法“已经确认的文字”可以进入输入框；拼音仍在选择期间的组合文字显示与候选窗口位置尚未完成实机验收。
 
 ## 参考截图风格怎样实现

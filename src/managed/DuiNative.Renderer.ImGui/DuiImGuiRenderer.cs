@@ -26,6 +26,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
     private readonly Dictionary<int, MultiSelectState> _multiSelectStates =
         new Dictionary<int, MultiSelectState>();
     private float _elapsedTime;
+    private float _viewportWidth;
+    private float _viewportHeight;
 
     public DuiImGuiRenderer(
         DuiDocumentInstance instance,
@@ -47,6 +49,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
     public void Render(IReadOnlyList<UiNode> roots, DuiRenderContext context)
     {
         _elapsedTime += Math.Max(0, context.DeltaTime);
+        _viewportWidth = context.Width;
+        _viewportHeight = context.Height;
         _native.BeginFrame(context.Width, context.Height, context.DeltaTime, context.Scale);
         if (_native.BeginSurface(_surfaceId, 0, 0, context.Width, context.Height))
         {
@@ -54,6 +58,11 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             foreach (var root in roots)
             {
                 RenderNode(root);
+            }
+            var toastIndex = 0;
+            foreach (var root in roots)
+            {
+                RenderOverlayTree(root, ref toastIndex);
             }
         }
 
@@ -103,6 +112,10 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
 
     private void RenderNode(UiNode node, float offsetX = 0, float offsetY = 0)
     {
+        if (node.Type == "Dialog" || node.Type == "Toast")
+        {
+            return;
+        }
         if (!IsVisible(node))
         {
             return;
@@ -181,6 +194,96 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
 
         node.VisualDirty = false;
         _native.PopId();
+    }
+
+    private void RenderOverlayTree(UiNode node, ref int toastIndex)
+    {
+        if (node.Type == "Dialog")
+        {
+            RenderDialog(node);
+            return;
+        }
+        if (node.Type == "Toast")
+        {
+            RenderToast(node, toastIndex++);
+            return;
+        }
+        foreach (var child in node.Children) RenderOverlayTree(child, ref toastIndex);
+    }
+
+    private void RenderDialog(UiNode node)
+    {
+        if (!IsVisible(node)) return;
+        var width = Math.Max(280, Math.Min(node.Layout.Width, _viewportWidth - 40));
+        var height = Math.Max(160, Math.Min(node.Layout.Height, _viewportHeight - 40));
+        var x = (_viewportWidth - width) * 0.5f;
+        var y = (_viewportHeight - height) * 0.5f;
+        var offsetX = x - node.Layout.X;
+        var offsetY = y - node.Layout.Y;
+
+        _native.PushId(node.Id);
+        _native.DrawFilledRect(0, 0, _viewportWidth, _viewportHeight, DuiTheme.Color(0, 0, 0, 150), 0);
+        _native.PushId(-1);
+        _native.SetCursor(0, 0);
+        var backdropClicked = _native.InvisibleButton(NodeId(node.Id), _viewportWidth, _viewportHeight);
+        _native.PopId();
+        _native.DrawFilledRect(x, y, x + width, y + height, Theme.Panel, Theme.Radius + 2);
+        _native.DrawRect(x, y, x + width, y + height, Theme.BorderHover, Theme.Radius + 2, 1);
+
+        var title = DuiValue.ToText(node.GetProperty("title"));
+        if (title.Length != 0) _native.DrawText(x + 18, y + 14, Theme.Text, Utf8(title));
+        _native.PushId(-2);
+        _native.SetCursor(x + width - 42, y + 8);
+        var closeClicked = _native.InvisibleButton(NodeId(node.Id), 32, 30);
+        var closeColor = _native.ItemHovered ? Theme.Accent : Theme.MutedText;
+        _native.DrawLine(x + width - 32, y + 17, x + width - 20, y + 29, closeColor, 2);
+        _native.DrawLine(x + width - 20, y + 17, x + width - 32, y + 29, closeColor, 2);
+        _native.PopId();
+
+        foreach (var child in node.Children) RenderNode(child, offsetX, offsetY);
+        if (closeClicked || (backdropClicked && DuiValue.ToBoolean(node.GetProperty("closeOnBackdrop"))))
+        {
+            _instance.Invoke(node, "onClose");
+        }
+        _native.PopId();
+    }
+
+    private void RenderToast(UiNode node, int index)
+    {
+        if (!IsVisible(node)) return;
+        var width = Math.Max(240, Math.Min(node.Layout.Width, _viewportWidth - 40));
+        var height = Math.Max(64, node.Layout.Height);
+        var x = _viewportWidth - width - 20;
+        var y = 20 + index * (height + 10);
+        var accent = ToastColor(DuiValue.ToText(node.GetProperty("kind")));
+
+        _native.PushId(node.Id);
+        _native.DrawFilledRect(x, y, x + width, y + height, Theme.PanelRaised, Theme.Radius);
+        _native.DrawRect(x, y, x + width, y + height, Theme.Border, Theme.Radius, 1);
+        _native.DrawFilledRect(x, y, x + 4, y + height, accent, Theme.Radius);
+        var title = DuiValue.ToText(node.GetProperty("title"));
+        var text = DuiValue.ToText(node.GetProperty("text"));
+        if (title.Length != 0) _native.DrawText(x + 16, y + 10, Theme.Text, Utf8(title));
+        if (text.Length != 0) _native.DrawText(x + 16, y + (title.Length == 0 ? 20 : 35), Theme.MutedText, Utf8(text));
+        if (node.GetProperty("onDismiss") != null)
+        {
+            _native.SetCursor(x + width - 34, y + 8);
+            if (_native.InvisibleButton(NodeId(node.Id), 26, 26)) _instance.Invoke(node, "onDismiss");
+            _native.DrawLine(x + width - 27, y + 15, x + width - 17, y + 25, Theme.MutedText, 2);
+            _native.DrawLine(x + width - 17, y + 15, x + width - 27, y + 25, Theme.MutedText, 2);
+        }
+        _native.PopId();
+    }
+
+    private uint ToastColor(string kind)
+    {
+        switch (kind)
+        {
+            case "error": return Theme.Error;
+            case "warning": return DuiTheme.Color(255, 190, 80, 255);
+            case "success": return Theme.Accent;
+            default: return Theme.BorderHover;
+        }
     }
 
     private void RenderVirtualList(UiNode node, DuiRect rect)
@@ -480,7 +583,40 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         var heading = node.GetProperty("title");
         if (heading != null)
         {
-            _native.DrawText(rect.X + 12, rect.Y + 8, Theme.Text, Utf8(DuiValue.ToText(heading)));
+            var collapsible = DuiValue.ToBoolean(node.GetProperty("collapsible")) &&
+                (node.Type == "Section" || node.Type == "NavigationGroup");
+            var textX = rect.X + 12;
+            if (collapsible)
+            {
+                var open = !(node.GetProperty("open") is bool explicitOpen) || explicitOpen;
+                var disabled = IsDisabled(node);
+                _native.BeginDisabled(disabled);
+                _native.SetCursor(rect.X, rect.Y);
+                var clicked = _native.InvisibleButton(NodeId(node.Id), rect.Width, 28);
+                if (_native.ItemHovered)
+                {
+                    _native.DrawFilledRect(rect.X, rect.Y, rect.Right, rect.Y + 28, Theme.AccentMuted, Theme.Radius);
+                }
+                _native.EndDisabled();
+                DrawDisclosure(rect.X + 14, rect.Y + 14, open, disabled ? Theme.MutedText : Theme.Accent);
+                textX = rect.X + 30;
+                if (clicked && !disabled) _instance.Invoke(node, "onOpenChange", !open);
+            }
+            _native.DrawText(textX, rect.Y + 8, IsDisabled(node) ? Theme.MutedText : Theme.Text, Utf8(DuiValue.ToText(heading)));
+        }
+    }
+
+    private void DrawDisclosure(float centerX, float centerY, bool open, uint color)
+    {
+        if (open)
+        {
+            _native.DrawLine(centerX - 5, centerY - 3, centerX, centerY + 3, color, 2);
+            _native.DrawLine(centerX, centerY + 3, centerX + 5, centerY - 3, color, 2);
+        }
+        else
+        {
+            _native.DrawLine(centerX - 3, centerY - 5, centerX + 3, centerY, color, 2);
+            _native.DrawLine(centerX + 3, centerY, centerX - 3, centerY + 5, color, 2);
         }
     }
 
