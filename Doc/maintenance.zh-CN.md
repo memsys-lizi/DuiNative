@@ -41,4 +41,13 @@ pnpm check:version
 
 `eng/package-developer.ps1` 和 `eng/package-adofai.ps1` 也从同一个文件读取版本。每个开发者整合包使用带版本的独立暂存目录，只复制当前版本文件，避免把旧 `.tgz` 或 `.nupkg` 混入新发布包。
 
+开发包生成后，在装有 ADOFAI 的维护电脑运行：
+
+```powershell
+powershell -File eng/verify-adofai-starter.ps1 `
+  -GameExe "D:\Steam\steamapps\common\A Dance of Fire and Ice\A Dance of Fire and Ice.exe"
+```
+
+它会在系统临时目录解压真正的 SDK 压缩包，校验文件，再生成一个仓库外的 Mod，并同时编译 TSX 和 C#。它还会确认普通构建没有在游戏 `Mods` 中创建目录。这个命令不部署，也不启动游戏。
+
 任何二进制格式变更都必须同时提供：旧文件读取测试、损坏输入测试、版本错误提示和迁移说明。任何性能优化都必须保留等价手写 Dear ImGui 基线数据。

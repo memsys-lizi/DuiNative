@@ -20,6 +20,7 @@
 8. [Unity Mod 接入](07-unity-mono-integration.zh-CN.md)：把生成结果放进游戏。
 9. [ADOFAI 示例](08-adofai-showcase.zh-CN.md)：在《冰与火之舞》中验证。
 10. [公共接口与版本兼容](10-public-api-and-compatibility.zh-CN.md)：了解工具、UI 文件和游戏宿主怎样保证配套。
+11. [创建自己的 ADOFAI Mod](11-create-adofai-mod.zh-CN.md)：用开发包生成、构建、部署和热更新一个独立 Mod。
 
 遇到问题时阅读 [排错手册](09-troubleshooting.zh-CN.md)。想了解 Windows Mono 稳定版范围，请读 [Windows Mono 1.0 路线](project-roadmap-and-acceptance.zh-CN.md)。想参与框架开发时，再阅读 [架构说明](architecture.zh-CN.md)、[维护规则](maintenance.zh-CN.md)和[文档长期规划](documentation-plan.zh-CN.md)。
 

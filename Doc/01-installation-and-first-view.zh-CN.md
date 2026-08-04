@@ -44,7 +44,10 @@ powershell -File eng/package-developer.ps1 -Configuration Release
 - `nuget/*.nupkg`：C# 模型、运行时和自动构建包。
 - `editor/duinative-vscode.vsix`：VS Code 插件安装文件。
 - `runtime/*.zip`：Windows 共享宿主和 ADOFAI Showcase。
+- `New-DuiNativeAdoFaiMod.ps1`：生成一个不依赖框架源码目录的完整 ADOFAI Mod 项目。
 - `manifest.json`：所有文件的大小和校验值，用于发现复制损坏。
+
+如果目标就是制作 ADOFAI Mod，可以直接阅读 [创建自己的 ADOFAI Mod](11-create-adofai-mod.zh-CN.md)，不用先手工拼装 C# 项目。
 
 解压后，在另一台开发电脑运行：
 
