@@ -45,6 +45,41 @@ export const style = css`
 
 样式会在构建阶段编译进 `.duib`。游戏运行时不解析 CSS，也不启动浏览器。
 
+## 全屏页面和悬浮窗
+
+DuiNative 的输入承载层始终覆盖整个游戏画面，但它本身是透明的，不会自动给游戏加一层黑色遮罩。页面可以按自己的需要选择两种写法：
+
+- 根节点使用 `center`、`width`、`height`，整个页面就是一个居中的悬浮窗；
+- 根节点保持默认全屏，再在 CSS 中把子节点居中，这样可以同时拥有全屏页面和中间的小窗。
+
+例如，下面的写法会保留游戏画面，只给中间窗口画背景：
+
+```tsx
+<Column class="overlay">
+  <Column class="floating-window" width={680} height={540}>
+    <Text value="我的 Mod" />
+  </Column>
+</Column>
+
+export const style = css`
+  .overlay {
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .floating-window {
+    background-color: rgba(7, 14, 18, 0.96);
+    border: 1px solid rgba(99, 230, 194, 0.28);
+    border-radius: 10px;
+    padding: 16px;
+  }
+`;
+```
+
+如果确实需要遮罩，只给 `.overlay` 加 `background-color`；框架不会替开发者强制绘制遮罩。
+
 ## 自己组合组件
 
 复杂界面不需要框架内置一个同名组件。可以先组合基础标签，再通过 `defineComponent` 复用：
