@@ -137,6 +137,16 @@ test("detects tampered binary chunks", () => {
   assert.throws(() => readDuib(bytes), /checksum mismatch/);
 });
 
+test("rejects a view compiled for a different runtime API", () => {
+  const result = compileDuiSource(`
+    import { Page, defineView } from "@duinative/native";
+    export default defineView(() => <Page title="hello" />);
+  `);
+  const bytes = writeDuib(result.document);
+  bytes[6] = 2;
+  assert.throws(() => readDuib(bytes), /DUIB0018/);
+});
+
 test("init creates a portable editor project and preserves existing scripts", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "duinative-init-"));
   try {

@@ -34,7 +34,14 @@ pnpm exec dui doctor
 
 先运行 `dui check` 查看源文件行列。编译失败不会替换旧 `.duib`；二进制损坏或版本不兼容时，运行时也应拒绝新文件并继续显示旧页面。
 
+如果日志是下面这些编号，说明开发工具和游戏中的共享宿主不是配套版本：
+
+- `DUIB0002` / `DUIPACK0003`：文件内部格式不同；
+- `DUIB0018` / `DUIPACK0004`：负责执行数据绑定的运行时版本不同；
+- `DUIB0019` / `DUIPACK0005`：组件标签和属性的版本不同。
+
+最直接的处理方式是用同一份 DuiNative 发布包重新安装 `DuiNative.Host.v1`，然后重新构建自己的 Mod。详细原理见 [公共接口与版本兼容](10-public-api-and-compatibility.zh-CN.md)。
+
 ## 原生库加载失败
 
 确认系统和处理器架构匹配：Windows x64 使用 DLL、Linux x64 使用 SO、macOS 使用对应 x64 或 arm64 DYLIB。还要确认共享宿主和原生库大版本一致，例如都为 `v1`。
-

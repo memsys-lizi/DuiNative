@@ -6,6 +6,14 @@ DuiNative 分开管理二进制文件格式、运行时 API、组件 API、模�
 
 原生大版本使用独立文件名，例如 `duinative_native_v1`；共享宿主使用 `DuiNative.Host.v1`。破坏兼容性的下一代可以与 v1 并存，不会让两个 Mod 各自创建一套 ImGui 上下文。
 
+五个兼容数字统一记录在 `eng/api-versions.json`。修改相关代码后运行：
+
+```powershell
+pnpm check:api
+```
+
+这个命令会确认 TSX 编译器、C# 读取器、原生 DLL 和共享宿主写的是同一组数字。新增可选能力通常不需要提高数字；旧宿主无法安全读取或执行的改动必须提高对应数字，并提供清楚的迁移说明。
+
 ## 固定依赖
 
 - 工具版本记录在 `eng/toolchain.lock.json`。

@@ -12,6 +12,8 @@ public sealed class DuibReadOptions
     public int MaximumChunkCount { get; set; } = 64;
     public int MaximumNodeCount { get; set; } = 100_000;
     public int MaximumTreeDepth { get; set; } = 512;
+    public ushort SupportedRuntimeApiVersion { get; set; } = DuiBinaryVersions.RuntimeApi;
+    public ushort SupportedComponentApiVersion { get; set; } = DuiBinaryVersions.ComponentApi;
 }
 
 public sealed class DuibFormatException : IOException
@@ -70,9 +72,27 @@ public static class DuibReader
             var componentApiVersion = reader.ReadUInt16();
             reader.ReadUInt16();
             var chunkCount = reader.ReadUInt32();
-            if (formatVersion != 1)
+            if (formatVersion != DuiBinaryVersions.Format)
             {
                 throw new DuibFormatException("DUIB0002", "Unsupported format version " + formatVersion + ".");
+            }
+
+            if (runtimeApiVersion != options.SupportedRuntimeApiVersion)
+            {
+                throw new DuibFormatException(
+                    "DUIB0018",
+                    "View requires runtime API " + runtimeApiVersion +
+                    ", but this host supports " + options.SupportedRuntimeApiVersion +
+                    ". Update the shared host or rebuild the view with a matching compiler.");
+            }
+
+            if (componentApiVersion != options.SupportedComponentApiVersion)
+            {
+                throw new DuibFormatException(
+                    "DUIB0019",
+                    "View requires component API " + componentApiVersion +
+                    ", but this host supports " + options.SupportedComponentApiVersion +
+                    ". Update the shared host or rebuild the view with a matching compiler.");
             }
 
             if (chunkCount > options.MaximumChunkCount)

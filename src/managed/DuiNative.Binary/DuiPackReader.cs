@@ -6,6 +6,17 @@ using System.Text.Json;
 
 namespace DuiNative.Binary;
 
+public sealed class DuiPackFormatException : IOException
+{
+    public DuiPackFormatException(string code, string message)
+        : base(code + ": " + message)
+    {
+        Code = code;
+    }
+
+    public string Code { get; }
+}
+
 public sealed class DuiPackManifest
 {
     public int FormatVersion { get; set; }
@@ -75,7 +86,7 @@ public static class DuiPackReader
         {
             var archive = new ZipArchive(stream, ZipArchiveMode.Read, false);
             var entry = archive.GetEntry("manifest.json") ??
-                throw new InvalidDataException("DUIPACK0001: manifest.json is missing.");
+                throw new DuiPackFormatException("DUIPACK0001", "manifest.json is missing.");
             DuiPackManifest? manifest;
             using (var manifestStream = entry.Open())
             {
@@ -84,10 +95,23 @@ public static class DuiPackReader
                     new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             }
 
-            if (manifest == null || manifest.FormatVersion != 1 || string.IsNullOrWhiteSpace(manifest.Id))
+            if (manifest == null || string.IsNullOrWhiteSpace(manifest.Id))
             {
-                throw new InvalidDataException("DUIPACK0002: invalid manifest.");
+                throw new DuiPackFormatException("DUIPACK0002", "Invalid manifest.");
             }
+
+            if (manifest.FormatVersion != DuiBinaryVersions.Format)
+                throw new DuiPackFormatException("DUIPACK0003", "Unsupported format version " + manifest.FormatVersion + ".");
+            if (manifest.RuntimeApiVersion != DuiBinaryVersions.RuntimeApi)
+                throw new DuiPackFormatException(
+                    "DUIPACK0004",
+                    "Pack requires runtime API " + manifest.RuntimeApiVersion +
+                    ", but this host supports " + DuiBinaryVersions.RuntimeApi + ".");
+            if (manifest.ComponentApiVersion != DuiBinaryVersions.ComponentApi)
+                throw new DuiPackFormatException(
+                    "DUIPACK0005",
+                    "Pack requires component API " + manifest.ComponentApiVersion +
+                    ", but this host supports " + DuiBinaryVersions.ComponentApi + ".");
 
             return new DuiPack(stream, archive, manifest);
         }

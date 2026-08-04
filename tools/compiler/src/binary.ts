@@ -1,6 +1,11 @@
 import { TextDecoder, TextEncoder } from "node:util";
 import { crc32 } from "./crc32.js";
 import type { DuiDocument } from "./schema.js";
+import {
+  DUI_COMPONENT_API_VERSION,
+  DUIB_FORMAT_VERSION,
+  DUI_RUNTIME_API_VERSION,
+} from "./schema.js";
 
 const MAGIC = new Uint8Array([0x44, 0x55, 0x49, 0x42]);
 const HEADER_SIZE = 16;
@@ -61,8 +66,20 @@ export function readDuib(bytes: Uint8Array): DuiDocument {
   const runtimeApiVersion = view.getUint16(6, true);
   const componentApiVersion = view.getUint16(8, true);
   const chunkCount = view.getUint32(12, true);
-  if (formatVersion !== 1) {
+  if (formatVersion !== DUIB_FORMAT_VERSION) {
     throw new Error(`DUIB0002: unsupported format version ${formatVersion}`);
+  }
+  if (runtimeApiVersion !== DUI_RUNTIME_API_VERSION) {
+    throw new Error(
+      `DUIB0018: view requires runtime API ${runtimeApiVersion}, ` +
+      `but this tool supports ${DUI_RUNTIME_API_VERSION}`,
+    );
+  }
+  if (componentApiVersion !== DUI_COMPONENT_API_VERSION) {
+    throw new Error(
+      `DUIB0019: view requires component API ${componentApiVersion}, ` +
+      `but this tool supports ${DUI_COMPONENT_API_VERSION}`,
+    );
   }
   if (chunkCount > 64) {
     throw new Error("DUIB0003: unreasonable chunk count");

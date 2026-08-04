@@ -19,6 +19,7 @@
 7. [构建、检查与编辑器](06-build-and-editor-tools.zh-CN.md)：日常开发、热更新和排错。
 8. [Unity Mod 接入](07-unity-mono-integration.zh-CN.md)：把生成结果放进游戏。
 9. [ADOFAI 示例](08-adofai-showcase.zh-CN.md)：在《冰与火之舞》中验证。
+10. [公共接口与版本兼容](10-public-api-and-compatibility.zh-CN.md)：了解工具、UI 文件和游戏宿主怎样保证配套。
 
 遇到问题时阅读 [排错手册](09-troubleshooting.zh-CN.md)。想了解 Windows Mono 稳定版范围，请读 [Windows Mono 1.0 路线](project-roadmap-and-acceptance.zh-CN.md)。想参与框架开发时，再阅读 [架构说明](architecture.zh-CN.md)、[维护规则](maintenance.zh-CN.md)和[文档长期规划](documentation-plan.zh-CN.md)。
 
@@ -30,4 +31,4 @@
 - **部分可用**：基础链路存在，但仍有影响当前使用的问题要处理。
 - **计划中**：属于稳定版范围，但当前不能作为已完成能力使用。
 
-版本仍是 `0.1.0-dev`。只有 [完整实施状态](implementation-status.zh-CN.md) 中所有稳定版门槛完成后，才会发布 `1.0.0`。
+版本仍是 `0.1.0-dev`。剩余工作以 [完整实施状态](implementation-status.zh-CN.md) 中的 Windows Mono 清单为准，不会再用预览器或全平台测试阻止 `1.0.0`。

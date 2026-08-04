@@ -30,6 +30,7 @@ jobs:
       - run: pnpm test:portable
       - run: pnpm check:docs
       - run: pnpm check:version
+      - run: pnpm check:api
       - run: pnpm generate-sbom
       - run: dotnet test tests/DuiNative.Binary.Tests/DuiNative.Binary.Tests.csproj --configuration Release
       - run: dotnet test tests/DuiNative.Runtime.Tests/DuiNative.Runtime.Tests.csproj --configuration Release

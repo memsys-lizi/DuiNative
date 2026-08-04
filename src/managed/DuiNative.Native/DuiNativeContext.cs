@@ -4,6 +4,11 @@ using System.Text;
 
 namespace DuiNative.Native;
 
+public static class DuiNativeAbi
+{
+    public const uint Version = 1;
+}
+
 public sealed class DuiNativeContext : IDisposable
 {
     private IntPtr _handle;
@@ -16,7 +21,7 @@ public sealed class DuiNativeContext : IDisposable
             throw new InvalidOperationException("Unable to create the native DuiNative context.");
         }
 
-        if (NativeMethods.dui_native_abi_version() != 1)
+        if (NativeMethods.dui_native_abi_version() != DuiNativeAbi.Version)
         {
             Dispose();
             throw new InvalidOperationException("The loaded DuiNative native library has an incompatible ABI.");
