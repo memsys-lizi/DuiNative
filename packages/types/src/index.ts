@@ -185,6 +185,33 @@ interface ToastProps extends CommonProps {
   onDismiss?: DuiCommand<readonly []>;
 }
 
+export interface DuiMenuItem {
+  id: string;
+  label: string;
+  shortcut?: string;
+  disabled?: boolean;
+  checked?: boolean;
+  separatorBefore?: boolean;
+}
+
+interface MenuButtonProps extends CommonProps {
+  text: string;
+  items: readonly Readonly<DuiMenuItem>[];
+  onSelect?: DuiCommand<readonly [id: string]>;
+}
+
+interface ContextMenuProps extends ContainerProps {
+  items: readonly Readonly<DuiMenuItem>[];
+  onSelect?: DuiCommand<readonly [id: string]>;
+}
+
+interface EmptyStateProps extends CommonProps {
+  title: string;
+  text?: string;
+  actionText?: string;
+  onAction?: DuiCommand<readonly []>;
+}
+
 interface PlotProps extends CommonProps {
   source: DuiPlotSource;
   label?: string;
@@ -203,10 +230,14 @@ type TableProps<T> = Omit<CommonProps, "children"> & {
     key: keyof T & string;
     label: string;
     width?: number;
+    sortable?: boolean;
   }>[];
   rowHeight?: number;
   selectedKey?: string | number;
   onSelectionChange?: DuiCommand<readonly [key: string | number]>;
+  sortKey?: keyof T & string;
+  sortDirection?: "ascending" | "descending";
+  onSort?: DuiCommand<readonly [key: keyof T & string, direction: "ascending" | "descending"]>;
 };
 
 interface TreeProps extends CommonProps {
@@ -275,10 +306,11 @@ export const FilePicker = component<FilePickerProps>("FilePicker");
 export const Tooltip = component<TooltipProps>("Tooltip");
 export const Toast = component<ToastProps>("Toast");
 export const Dialog = component<DialogProps>("Dialog");
-export const ContextMenu = component<ContainerProps>("ContextMenu");
+export const MenuButton = component<MenuButtonProps>("MenuButton");
+export const ContextMenu = component<ContextMenuProps>("ContextMenu");
 export const Progress = component<ProgressProps>("Progress");
 export const Spinner = component<CommonProps>("Spinner");
-export const EmptyState = component<TextProps>("EmptyState");
+export const EmptyState = component<EmptyStateProps>("EmptyState");
 export const ErrorText = component<TextProps>("ErrorText");
 export function Table<T>(props: TableProps<T>): DuiElement {
   return marker(props) as DuiElement;

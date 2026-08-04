@@ -33,7 +33,12 @@ public sealed class NativeSmokeTests
         Assert.Equal("Ctrl+K", context.TakeCapturedKey());
         Assert.Null(context.TakeCapturedKey());
 
+        context.AddMousePosition(123, 45);
         context.BeginFrame(800, 600, 1f / 60f, 1);
+        context.GetMousePosition(out var mouseX, out var mouseY);
+        Assert.Equal(123, mouseX, 2);
+        Assert.Equal(45, mouseY, 2);
+        Assert.False(context.IsMouseClicked(0));
         using var surfaceId = new DuiUtf8String("DuiNative.Native.Tests");
         using var text = new DuiUtf8String("native smoke test");
         context.BeginSurface(surfaceId, 0, 0, 800, 600);
@@ -64,6 +69,7 @@ public sealed class NativeSmokeTests
             if (context.BeginCombo(comboId, 20, 160, 200, preview))
             {
                 context.ComboItem(option, 0, true);
+                context.ComboSeparator();
                 context.EndCombo();
             }
             context.EndDisabled();

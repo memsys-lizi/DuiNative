@@ -100,6 +100,8 @@ DUINATIVE_API void dui_end_disabled(void);
 DUINATIVE_API uint8_t dui_item_hovered(void);
 DUINATIVE_API uint8_t dui_item_active(void);
 DUINATIVE_API uint8_t dui_mouse_hovering_rect(float x1, float y1, float x2, float y2);
+DUINATIVE_API uint8_t dui_mouse_clicked(int32_t button);
+DUINATIVE_API void dui_mouse_position(float* x, float* y);
 DUINATIVE_API void dui_text_size(const char* text, float* width, float* height);
 DUINATIVE_API void dui_draw_push_clip(float x1, float y1, float x2, float y2);
 DUINATIVE_API void dui_draw_pop_clip(void);
@@ -136,6 +138,7 @@ DUINATIVE_API uint8_t dui_combo_item(
     int32_t index,
     uint8_t selected,
     uint8_t keep_popup_open);
+DUINATIVE_API void dui_combo_separator(void);
 DUINATIVE_API void dui_combo_end(void);
 DUINATIVE_API uint8_t dui_drag_float_range2(
     const char* stable_id,

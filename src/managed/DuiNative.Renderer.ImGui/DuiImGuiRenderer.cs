@@ -22,6 +22,10 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         new Dictionary<int, DuiUtf8InputBuffer>();
     private readonly Dictionary<int, SelectOptionCache> _selectOptions =
         new Dictionary<int, SelectOptionCache>();
+    private readonly Dictionary<int, MenuItemCache> _menuItems =
+        new Dictionary<int, MenuItemCache>();
+    private readonly Dictionary<int, ContextMenuState> _contextMenus =
+        new Dictionary<int, ContextMenuState>();
     private readonly Dictionary<int, ColorEditorState> _colorEditors =
         new Dictionary<int, ColorEditorState>();
     private readonly Dictionary<int, MultiSelectState> _multiSelectStates =
@@ -105,6 +109,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         foreach (var value in _inputBuffers.Values) value.Dispose();
         _inputBuffers.Clear();
         _selectOptions.Clear();
+        _menuItems.Clear();
+        _contextMenus.Clear();
         _colorEditors.Clear();
         _multiSelectStates.Clear();
         foreach (var value in _logCaches.Values) value.Dispose();
@@ -133,6 +139,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             _inputBuffers.Remove(id);
         }
         _selectOptions.Remove(id);
+        _menuItems.Remove(id);
+        _contextMenus.Remove(id);
         _colorEditors.Remove(id);
         _multiSelectStates.Remove(id);
         if (_logCaches.TryGetValue(id, out var logCache))
@@ -232,11 +240,17 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             case "FilePicker":
                 DrawFilePicker(node, rect);
                 break;
+            case "MenuButton":
+                DrawMenuButton(node, rect);
+                break;
             case "Progress":
                 DrawProgress(node, rect);
                 break;
             case "Spinner":
                 DrawSpinner(node, rect);
+                break;
+            case "EmptyState":
+                DrawEmptyState(node, rect);
                 break;
             case "Plot":
                 DrawPlot(node, rect);
@@ -266,6 +280,14 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             RenderNode(child, offsetX, offsetY);
         }
 
+        if (node.Type == "ContextMenu" &&
+            _native.IsMouseHovering(rect.X, rect.Y, rect.Right, rect.Bottom) &&
+            _native.IsMouseClicked(1))
+        {
+            _native.GetMousePosition(out var mouseX, out var mouseY);
+            _contextMenus[node.Id] = new ContextMenuState(mouseX, mouseY);
+        }
+
         if (node.Type == "Tooltip" && _native.IsMouseHovering(rect.X, rect.Y, rect.Right, rect.Bottom))
         {
             _pendingTooltipText = DuiValue.ToText(node.GetProperty("text"));
@@ -287,6 +309,10 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         {
             RenderToast(node, toastIndex++);
             return;
+        }
+        if (node.Type == "ContextMenu")
+        {
+            RenderContextMenu(node);
         }
         foreach (var child in node.Children) RenderOverlayTree(child, ref toastIndex);
     }
@@ -699,6 +725,14 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         var hasPrevious = false;
         var previousX = 0f;
         var previousY = 0f;
+        var mouseOverPlot = _native.IsMouseHovering(left, top, right, bottom);
+        var mouseX = 0f;
+        if (mouseOverPlot) _native.GetMousePosition(out mouseX, out _);
+        var nearestDistance = float.MaxValue;
+        var nearestDrawX = 0f;
+        var nearestDrawY = 0f;
+        var nearestX = 0f;
+        var nearestY = 0f;
         for (var index = 0; index < source.Count; index++)
         {
             if (!source.TryGetPoint(index, out var x, out var y)) continue;
@@ -708,6 +742,29 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             previousX = drawX;
             previousY = drawY;
             hasPrevious = true;
+            if (mouseOverPlot)
+            {
+                var distance = Math.Abs(drawX - mouseX);
+                if (distance < nearestDistance)
+                {
+                    nearestDistance = distance;
+                    nearestDrawX = drawX;
+                    nearestDrawY = drawY;
+                    nearestX = x;
+                    nearestY = y;
+                }
+            }
+        }
+        if (mouseOverPlot && nearestDistance != float.MaxValue)
+        {
+            _native.DrawLine(nearestDrawX, top, nearestDrawX, bottom, Theme.BorderHover, 1);
+            _native.DrawFilledRect(nearestDrawX - 4, nearestDrawY - 4, nearestDrawX + 4, nearestDrawY + 4, Theme.Accent, 4);
+            _pendingTooltipText = string.Format(
+                CultureInfo.InvariantCulture,
+                "X: {0:0.###}   Y: {1:0.###}",
+                nearestX,
+                nearestY);
+            _pendingTooltipTarget = new DuiRect(nearestDrawX - 2, nearestDrawY - 2, 4, 4);
         }
     }
 
@@ -807,12 +864,33 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         }
         var flexibleWidth = flexible == 0 ? 0 : Math.Max(40, (rect.Width - explicitWidth) / flexible);
         var x = rect.X;
-        foreach (var column in columns.Items)
+        var sortKey = DuiValue.ToText(node.GetProperty("sortKey"));
+        var sortDirection = DuiValue.ToText(node.GetProperty("sortDirection"));
+        for (var columnIndex = 0; columnIndex < columns.Items.Count; columnIndex++)
         {
+            var column = columns.Items[columnIndex];
             var width = column.Width > 0 ? column.Width : flexibleWidth;
             _native.DrawFilledRect(x, rect.Y, x + width, rect.Y + headerHeight, Theme.AccentMuted, 0);
-            _native.DrawText(x + 8, rect.Y + 7, Theme.Text, Utf8(column.Label));
+            var hovered = false;
+            var clicked = false;
+            if (column.Sortable)
+            {
+                _native.PushId(-1000 - columnIndex);
+                _native.SetCursor(x, rect.Y);
+                clicked = _native.InvisibleButton(NodeId(node.Id), width, headerHeight);
+                hovered = _native.ItemHovered;
+                _native.PopId();
+                if (hovered) _native.DrawFilledRect(x, rect.Y, x + width, rect.Y + headerHeight, Theme.BorderHover, 0);
+            }
+            var activeSort = string.Equals(sortKey, column.Key, StringComparison.Ordinal);
+            var heading = column.Label + (activeSort ? sortDirection == "descending" ? "  ↓" : "  ↑" : string.Empty);
+            _native.DrawText(x + 8, rect.Y + 7, Theme.Text, Utf8(heading));
             _native.DrawLine(x + width, rect.Y, x + width, rect.Bottom, Theme.Border, 1);
+            if (clicked)
+            {
+                var nextDirection = activeSort && sortDirection != "descending" ? "descending" : "ascending";
+                _instance.Invoke(node, "onSort", column.Key, nextDirection);
+            }
             x += width;
         }
 
@@ -1105,6 +1183,130 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         }
     }
 
+    private void DrawMenuButton(UiNode node, DuiRect rect)
+    {
+        var items = MenuItemsOf(node);
+        var disabled = IsDisabled(node) || items.Items.Count == 0;
+        var label = DuiValue.ToText(node.GetProperty("text"));
+        _native.BeginDisabled(disabled);
+        if (_native.BeginCombo(NodeId(node.Id), rect.X, rect.Y, rect.Width, Utf8(label)))
+        {
+            for (var index = 0; index < items.Items.Count; index++)
+            {
+                var item = items.Items[index];
+                if (item.SeparatorBefore) _native.ComboSeparator();
+                _native.BeginDisabled(item.Disabled);
+                if (_native.ComboItem(Utf8(MenuItemText(item)), index, item.Checked) && !item.Disabled)
+                    _instance.Invoke(node, "onSelect", item.Id);
+                _native.EndDisabled();
+            }
+            _native.EndCombo();
+        }
+        _native.EndDisabled();
+    }
+
+    private void RenderContextMenu(UiNode node)
+    {
+        if (!_contextMenus.TryGetValue(node.Id, out var state)) return;
+        var items = MenuItemsOf(node);
+        if (items.Items.Count == 0)
+        {
+            _contextMenus.Remove(node.Id);
+            return;
+        }
+
+        const float width = 230;
+        const float rowHeight = 30;
+        var separatorCount = 0;
+        foreach (var item in items.Items) if (item.SeparatorBefore) separatorCount++;
+        var height = items.Items.Count * rowHeight + separatorCount * 6 + 8;
+        var x = Math.Max(6, Math.Min(state.X, _viewportWidth - width - 6));
+        var y = Math.Max(6, Math.Min(state.Y, _viewportHeight - height - 6));
+        var hovering = _native.IsMouseHovering(x, y, x + width, y + height);
+        if ((_native.IsMouseClicked(0) || _native.IsMouseClicked(1)) && !hovering)
+        {
+            _contextMenus.Remove(node.Id);
+            return;
+        }
+
+        _native.PushId(node.Id);
+        _native.DrawFilledRect(x, y, x + width, y + height, Theme.PanelRaised, Theme.Radius + 2);
+        _native.DrawRect(x, y, x + width, y + height, Theme.BorderHover, Theme.Radius + 2, 1);
+        var rowY = y + 4;
+        for (var index = 0; index < items.Items.Count; index++)
+        {
+            var item = items.Items[index];
+            if (item.SeparatorBefore)
+            {
+                rowY += 3;
+                _native.DrawLine(x + 8, rowY, x + width - 8, rowY, Theme.Border, 1);
+                rowY += 3;
+            }
+            _native.PushId(index);
+            _native.BeginDisabled(item.Disabled);
+            _native.SetCursor(x + 4, rowY);
+            var clicked = _native.InvisibleButton(NodeId(node.Id), width - 8, rowHeight);
+            var itemHovered = _native.ItemHovered;
+            _native.EndDisabled();
+            _native.PopId();
+            if (itemHovered && !item.Disabled)
+                _native.DrawFilledRect(x + 4, rowY, x + width - 4, rowY + rowHeight, Theme.AccentMuted, Theme.Radius);
+            if (item.Checked) _native.DrawText(x + 10, rowY + 7, Theme.Accent, Utf8("✓"));
+            _native.DrawText(x + 32, rowY + 7, item.Disabled ? Theme.MutedText : Theme.Text, Utf8(item.Label));
+            if (item.Shortcut.Length != 0)
+            {
+                var shortcut = Utf8(item.Shortcut);
+                _native.GetTextSize(shortcut, out var shortcutWidth, out _);
+                _native.DrawText(x + width - shortcutWidth - 12, rowY + 7, Theme.MutedText, shortcut);
+            }
+            if (clicked && !item.Disabled)
+            {
+                _instance.Invoke(node, "onSelect", item.Id);
+                _contextMenus.Remove(node.Id);
+                _native.PopId();
+                return;
+            }
+            rowY += rowHeight;
+        }
+        _native.PopId();
+    }
+
+    private void DrawEmptyState(UiNode node, DuiRect rect)
+    {
+        _native.DrawFilledRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.PanelRaised, Theme.Radius);
+        _native.DrawRect(rect.X, rect.Y, rect.Right, rect.Bottom, Theme.Border, Theme.Radius, 1);
+        var title = DuiValue.ToText(node.GetProperty("title"));
+        var description = DuiValue.ToText(node.GetProperty("text"));
+        var action = DuiValue.ToText(node.GetProperty("actionText"));
+        var centerY = rect.Y + rect.Height * 0.5f - (action.Length == 0 ? 18 : 30);
+        DrawCenteredText(title, centerY, Theme.Text, rect);
+        if (description.Length != 0) DrawCenteredText(description, centerY + 24, Theme.MutedText, rect);
+        if (action.Length != 0)
+        {
+            var text = Utf8(action);
+            _native.GetTextSize(text, out var textWidth, out _);
+            var buttonWidth = Math.Max(110, textWidth + 28);
+            var buttonX = rect.X + (rect.Width - buttonWidth) * 0.5f;
+            var buttonY = centerY + 50;
+            _native.BeginDisabled(IsDisabled(node));
+            _native.SetCursor(buttonX, buttonY);
+            var clicked = _native.InvisibleButton(NodeId(node.Id), buttonWidth, 30);
+            var hovered = _native.ItemHovered;
+            _native.EndDisabled();
+            _native.DrawFilledRect(buttonX, buttonY, buttonX + buttonWidth, buttonY + 30, hovered ? Theme.Accent : Theme.AccentMuted, Theme.Radius);
+            _native.DrawText(buttonX + (buttonWidth - textWidth) * 0.5f, buttonY + 7, Theme.Text, text);
+            if (clicked && !IsDisabled(node)) _instance.Invoke(node, "onAction");
+        }
+    }
+
+    private void DrawCenteredText(string value, float y, uint color, DuiRect rect)
+    {
+        if (value.Length == 0) return;
+        var text = Utf8(value);
+        _native.GetTextSize(text, out var width, out _);
+        _native.DrawText(rect.X + Math.Max(8, (rect.Width - width) * 0.5f), y, color, text);
+    }
+
     private void DrawPendingTooltip()
     {
         if (string.IsNullOrEmpty(_pendingTooltipText)) return;
@@ -1235,6 +1437,47 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         return cached;
     }
 
+    private MenuItemCache MenuItemsOf(UiNode node)
+    {
+        var source = node.GetProperty("items");
+        if (_menuItems.TryGetValue(node.Id, out var cached) && ReferenceEquals(cached.Source, source))
+            return cached;
+
+        cached = new MenuItemCache(source);
+        if (source is JsonElement array && array.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var element in array.EnumerateArray())
+            {
+                if (element.ValueKind != JsonValueKind.Object ||
+                    !element.TryGetProperty("id", out var id) ||
+                    !element.TryGetProperty("label", out var label)) continue;
+                cached.Items.Add(new MenuItem(
+                    id.GetString() ?? string.Empty,
+                    label.GetString() ?? string.Empty,
+                    JsonString(element, "shortcut"),
+                    JsonBoolean(element, "disabled"),
+                    JsonBoolean(element, "checked"),
+                    JsonBoolean(element, "separatorBefore")));
+            }
+        }
+        _menuItems[node.Id] = cached;
+        return cached;
+    }
+
+    private static string JsonString(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString() ?? string.Empty
+            : string.Empty;
+
+    private static bool JsonBoolean(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) &&
+        (value.ValueKind == JsonValueKind.True ||
+         value.ValueKind == JsonValueKind.String && bool.TryParse(value.GetString(), out var parsed) && parsed);
+
+    private static string MenuItemText(MenuItem item) =>
+        (item.Checked ? "✓  " : "   ") + item.Label +
+        (item.Shortcut.Length == 0 ? string.Empty : "\t" + item.Shortcut);
+
     private TableColumnCache ColumnsOf(UiNode node)
     {
         var source = node.GetProperty("columns");
@@ -1255,7 +1498,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
                 cached.Items.Add(new TableColumn(
                     key.GetString() ?? string.Empty,
                     label.GetString() ?? string.Empty,
-                    width));
+                    width,
+                    JsonBoolean(element, "sortable")));
             }
         }
         _tableColumns[node.Id] = cached;
@@ -1408,6 +1652,39 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         public List<SelectOption> Items { get; } = new List<SelectOption>();
     }
 
+    private sealed class MenuItemCache
+    {
+        public MenuItemCache(object? source) => Source = source;
+        public object? Source { get; }
+        public List<MenuItem> Items { get; } = new List<MenuItem>();
+    }
+
+    private sealed class ContextMenuState
+    {
+        public ContextMenuState(float x, float y) { X = x; Y = y; }
+        public float X { get; }
+        public float Y { get; }
+    }
+
+    private readonly struct MenuItem
+    {
+        public MenuItem(string id, string label, string shortcut, bool disabled, bool @checked, bool separatorBefore)
+        {
+            Id = id;
+            Label = label;
+            Shortcut = shortcut;
+            Disabled = disabled;
+            Checked = @checked;
+            SeparatorBefore = separatorBefore;
+        }
+        public string Id { get; }
+        public string Label { get; }
+        public string Shortcut { get; }
+        public bool Disabled { get; }
+        public bool Checked { get; }
+        public bool SeparatorBefore { get; }
+    }
+
     private sealed class TableColumnCache
     {
         public TableColumnCache(object? source) => Source = source;
@@ -1417,15 +1694,17 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
 
     private readonly struct TableColumn
     {
-        public TableColumn(string key, string label, float width)
+        public TableColumn(string key, string label, float width, bool sortable)
         {
             Key = key;
             Label = label;
             Width = width;
+            Sortable = sortable;
         }
         public string Key { get; }
         public string Label { get; }
         public float Width { get; }
+        public bool Sortable { get; }
     }
 
     private readonly struct SelectOption

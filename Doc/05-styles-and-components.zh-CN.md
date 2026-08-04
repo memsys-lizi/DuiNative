@@ -188,7 +188,7 @@ Section:hover {
 
 `Plot` 会直接读取 C# 点数据并绘制折线，不会为每个点建立 UI 节点。`LogViewer` 只绘制当前能看到的日志行；`follow` 为 `true` 时，新日志到来后会跟随到底部。固定容量、主线程写入和自定义数据源的说明见 [C# 数据与操作](04-csharp-models-and-commands.zh-CN.md#高频曲线和日志)。
 
-当前 `Plot` 已提供单条自动缩放折线，`LogViewer` 已提供级别颜色、交替行背景、可视行裁剪和跟随模式。多曲线、坐标提示、搜索和复制属于后续高级数据组件阶段。
+当前 `Plot` 已提供单条自动缩放折线；鼠标移到曲线上时，会吸附到最近的数据点并显示横纵坐标。`LogViewer` 已提供级别颜色、交替行背景、可视行裁剪和跟随模式。多曲线、日志搜索和复制属于后续高级数据组件阶段。
 
 ## 表格、树和按键显示
 
@@ -201,14 +201,17 @@ Section:hover {
   rowKey="id"
   selectedKey={model.selectedPlayerId}
   onSelectionChange={command.selectPlayer}
+  sortKey={model.playerSortKey}
+  sortDirection={model.playerSortDirection}
+  onSort={command.sortPlayers}
   columns={[
-    { key: "name", label: "玩家", width: 160 },
-    { key: "score", label: "分数" },
+    { key: "name", label: "玩家", width: 160, sortable: true },
+    { key: "score", label: "分数", sortable: true },
   ]}
 />
 ```
 
-如果把 `score` 拼错，编辑器会直接提示。表格包含固定表头、交替行背景、选中状态和滚动裁剪，只会读取当前屏幕内的单元格。当前尚未加入列排序、拖动列宽和单元格编辑。
+如果把 `score` 拼错，编辑器会直接提示。表格包含固定表头、交替行背景、选中状态和滚动裁剪，只会读取当前屏幕内的单元格。点击带 `sortable: true` 的表头时，框架把列名和升降顺序交给 `onSort`；C# 负责按游戏真正需要的规则重排数据。当前尚未加入拖动列宽和单元格编辑。
 
 ```tsx
 <Tree height={200} source={model.components} onToggle={command.saveTreeState} />
@@ -243,6 +246,37 @@ Section:hover {
 `FilePicker` 不允许 TSX 自己读取目录。玩家点击后由原生系统对话框返回一个路径，再通过 `onChange` 交给 C#；真正读取、验证文件仍由 Mod 决定。当前 Windows 原生对话框已经接通，Linux 和 macOS 的原生选择器仍在跨平台阶段，因此对应平台会显示不可用状态，而不是尝试执行不可靠的外部命令。
 
 `Tooltip` 会在鼠标停在其子组件范围时显示，并在所有普通页面和浮层之后绘制，避免被相邻组件盖住。当前支持单行提示；延迟显示、自动换行、键盘触发和无障碍说明尚未完成。
+
+## 菜单、右键菜单和空状态
+
+```tsx
+<MenuButton
+  text="更多操作"
+  items={[
+    { id: "export", label: "导出", shortcut: "Ctrl+E" },
+    { id: "delete", label: "删除", separatorBefore: true, disabled: true },
+  ]}
+  onSelect={command.runMenuAction}
+/>
+
+<ContextMenu
+  items={[{ id: "inspect", label: "查看详情" }]}
+  onSelect={command.runMenuAction}
+>
+  <Button text="在这里点击右键" />
+</ContextMenu>
+
+<EmptyState
+  title="还没有配置"
+  text="创建或导入一个配置后会显示在这里。"
+  actionText="创建配置"
+  onAction={command.createConfig}
+/>
+```
+
+`MenuButton` 是点击后展开的普通菜单；`ContextMenu` 包住一块现有界面，玩家在这块区域右键时展开菜单。菜单项的 `id` 会传给 C#，所以 TSX 不需要为每一项写一段逻辑。菜单支持禁用、勾选、快捷键文字和分隔线。当前鼠标打开、选择和点击外部关闭已经完成；Escape 关闭和完整键盘导航会在输入阶段统一完成。
+
+`EmptyState` 用于“列表为空”“尚未选择文件”之类的场景。它提供标题、解释文字和一个可选操作按钮，开发者不用重复手写居中和间距。
 
 `TextInput` 和 `SearchBar` 已接入 Dear ImGui 的原生 UTF-8 文本编辑，并通过 `onChange` 把新文字传给 C# 或页面局部状态。文字没有变化时会复用原生缓冲区，不会每帧重新生成托管字符串。中文输入法“已经确认的文字”可以进入输入框；拼音仍在选择期间的组合文字显示与候选窗口位置尚未完成实机验收。
 

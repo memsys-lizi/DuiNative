@@ -331,6 +331,17 @@ uint8_t dui_mouse_hovering_rect(float x1, float y1, float x2, float y2) {
     return ImGui::IsMouseHoveringRect(ImVec2(x1, y1), ImVec2(x2, y2), true) ? 1 : 0;
 }
 
+uint8_t dui_mouse_clicked(int32_t button) {
+    if (button < 0 || button >= ImGuiMouseButton_COUNT) return 0;
+    return ImGui::IsMouseClicked(button, false) ? 1 : 0;
+}
+
+void dui_mouse_position(float* x, float* y) {
+    const auto position = ImGui::GetMousePos();
+    if (x != nullptr) *x = position.x;
+    if (y != nullptr) *y = position.y;
+}
+
 void dui_text_size(const char* text, float* width, float* height) {
     const auto size = ImGui::CalcTextSize(text == nullptr ? "" : text);
     if (width != nullptr) *width = size.x;
@@ -424,6 +435,10 @@ uint8_t dui_combo_item(
     if (selected != 0) ImGui::SetItemDefaultFocus();
     ImGui::PopID();
     return chosen ? 1 : 0;
+}
+
+void dui_combo_separator() {
+    ImGui::Separator();
 }
 
 void dui_combo_end() {

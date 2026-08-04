@@ -131,6 +131,12 @@ internal static class NativeMethods
     internal static extern byte dui_mouse_hovering_rect(float x1, float y1, float x2, float y2);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_mouse_clicked(int button);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_mouse_position(out float x, out float y);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void dui_text_size(IntPtr text, out float width, out float height);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
@@ -177,6 +183,9 @@ internal static class NativeMethods
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern byte dui_combo_item(IntPtr label, int index, byte selected, byte keepPopupOpen);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_combo_separator();
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void dui_combo_end();

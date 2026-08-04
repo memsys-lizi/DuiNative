@@ -2,7 +2,9 @@ import {
   AppShell,
   Button,
   ColorPicker,
+  ContextMenu,
   Dialog,
+  EmptyState,
   FilePicker,
   For,
   If,
@@ -10,6 +12,7 @@ import {
   KeyCapture,
   MultiSelect,
   LogViewer,
+  MenuButton,
   NumberInput,
   Page,
   Progress,
@@ -57,6 +60,8 @@ interface ShowcaseModel {
   readonly runtimeLogs: DuiLogSource;
   readonly dataComponentsOpen: boolean;
   readonly selectedMetric: number;
+  readonly metricSortKey: "name" | "value";
+  readonly metricSortDirection: "ascending" | "descending";
   readonly componentTree: DuiTreeSource;
   readonly keyStates: DuiKeySource;
   readonly menuHotkey: string;
@@ -90,6 +95,8 @@ interface ShowcaseCommands {
   readonly setTelemetryOpen: DuiCommand<readonly [value: boolean]>;
   readonly setDataComponentsOpen: DuiCommand<readonly [value: boolean]>;
   readonly setSelectedMetric: DuiCommand<readonly [value: string | number]>;
+  readonly sortMetrics: DuiCommand<readonly [key: "id" | "name" | "value", direction: "ascending" | "descending"]>;
+  readonly runMenuAction: DuiCommand<readonly [id: string]>;
   readonly setMenuHotkey: DuiCommand<readonly [value: string]>;
   readonly setImportedFile: DuiCommand<readonly [value: string]>;
   readonly simulateWork: DuiCommand<readonly []>;
@@ -225,6 +232,26 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
             onClick={command.exportConfiguration}
           />
           <Button text="打开原生对话框" onClick={command.openDialog} />
+          <MenuButton
+            text="更多操作"
+            items={[
+              { id: "export", label: "导出配置", shortcut: "Ctrl+E" },
+              { id: "dialog", label: "打开对话框", separatorBefore: true },
+              { id: "toast", label: "显示通知" },
+              { id: "unavailable", label: "尚不可用", disabled: true },
+            ]}
+            onSelect={command.runMenuAction}
+          />
+          <ContextMenu
+            items={[
+              { id: "export", label: "导出此配置" },
+              { id: "dialog", label: "查看详细信息" },
+              { id: "toast", label: "发送通知", separatorBefore: true },
+            ]}
+            onSelect={command.runMenuAction}
+          >
+            <Button text="在这里右键打开菜单" />
+          </ContextMenu>
           <Tooltip text="通知由 C# 状态控制，不会在游戏端执行 JavaScript。">
             <Button text="显示右上角通知" onClick={command.showToast} />
           </Tooltip>
@@ -271,6 +298,16 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
           </VirtualList>
         </Section>
 
+        <Section title="空状态">
+          <EmptyState
+            height={150}
+            title="这里还没有配置"
+            text="导入配置后，内容会出现在这里。"
+            actionText="选择配置文件"
+            onAction={command.openDialog}
+          />
+        </Section>
+
         <Section
           title="高频数据源"
           collapsible
@@ -293,9 +330,12 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
             rowKey="id"
             selectedKey={model.selectedMetric}
             onSelectionChange={command.setSelectedMetric}
+            sortKey={model.metricSortKey}
+            sortDirection={model.metricSortDirection}
+            onSort={command.sortMetrics}
             columns={[
-              { key: "name", label: "项目", width: 150 },
-              { key: "value", label: "当前值" },
+              { key: "name", label: "项目", width: 150, sortable: true },
+              { key: "value", label: "当前值", sortable: true },
             ]}
           />
           <Tree height={160} source={model.componentTree} />

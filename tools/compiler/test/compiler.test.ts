@@ -77,6 +77,32 @@ test("compiles Switch cases and records complete list template scope", () => {
   assert.equal(itemText.properties[0]?.value.kind, "binding");
 });
 
+test("compiles menus, empty states, and table sorting contracts", () => {
+  const result = compileDuiSource(`
+    import { ContextMenu, EmptyState, Table, Text, defineView } from "@duinative/native";
+    export default defineView(({ model, command }) => (
+      <ContextMenu
+        items={[{ id: "open", label: "打开", shortcut: "Enter" }]}
+        onSelect={command.runMenuAction}
+      >
+        <EmptyState title="没有内容" actionText="创建" onAction={command.create} />
+        <Table
+          source={model.rows}
+          rowKey="id"
+          sortKey={model.sortKey}
+          sortDirection={model.sortDirection}
+          onSort={command.sortRows}
+          columns={[{ key: "name", label: "名称", sortable: true }]}
+        />
+      </ContextMenu>
+    ));
+  `);
+  assert.ok(result.document.nodes.some((node) => node.type === "ContextMenu"));
+  assert.ok(result.document.nodes.some((node) => node.type === "EmptyState"));
+  const table = result.document.nodes.find((node) => node.type === "Table");
+  assert.equal(table?.properties.find((property) => property.name === "sortKey")?.value.kind, "binding");
+});
+
 test("rejects malformed structural controls", () => {
   assert.throws(
     () => compileDuiSource(`

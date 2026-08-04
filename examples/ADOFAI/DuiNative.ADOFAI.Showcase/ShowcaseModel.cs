@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using DuiNative.Contracts;
 
@@ -27,6 +28,8 @@ public sealed class ShowcaseModel
         RuntimeLogs.Add("高频日志通道已连接");
         DataComponentsOpen = new DuiSignal<bool>(false);
         SelectedMetric = new DuiSignal<int>(1);
+        MetricSortKey = new DuiSignal<string>("name");
+        MetricSortDirection = new DuiSignal<string>("ascending");
         ComponentTree = new DuiTreeBuffer();
         ComponentTree.Add(new DuiTreeItem(1, 0, "DuiNative Showcase", true, true));
         ComponentTree.Add(new DuiTreeItem(2, 1, "实时参数", true, true));
@@ -92,6 +95,8 @@ public sealed class ShowcaseModel
     [DuiValue] public DuiLogBuffer RuntimeLogs { get; }
     [DuiValue] public DuiSignal<bool> DataComponentsOpen { get; }
     [DuiValue] public DuiSignal<int> SelectedMetric { get; }
+    [DuiValue] public DuiSignal<string> MetricSortKey { get; }
+    [DuiValue] public DuiSignal<string> MetricSortDirection { get; }
     [DuiValue] public DuiTreeBuffer ComponentTree { get; }
     [DuiValue] public DuiKeyBuffer KeyStates { get; }
     [DuiValue] public DuiSignal<string> MenuHotkey { get; }
@@ -203,6 +208,29 @@ public sealed class ShowcaseModel
     public void SetSelectedMetric(int value)
     {
         SelectedMetric.Value = value;
+    }
+
+    [DuiCommand]
+    public void SortMetrics(string key, string direction)
+    {
+        MetricSortKey.Value = key;
+        MetricSortDirection.Value = direction;
+        Func<ShowcaseMetric, string> selector = key == "value"
+            ? metric => metric.Value
+            : metric => metric.Name;
+        Metrics.Reset(direction == "descending"
+            ? Metrics.OrderByDescending(selector, StringComparer.Ordinal)
+            : Metrics.OrderBy(selector, StringComparer.Ordinal));
+        Status.Value = "表格已按“" + key + "”" + (direction == "descending" ? "降序" : "升序") + "排列";
+    }
+
+    [DuiCommand]
+    public void RunMenuAction(string id)
+    {
+        Status.Value = "菜单操作：" + id;
+        if (id == "export") ExportConfiguration();
+        else if (id == "dialog") OpenDialog();
+        else if (id == "toast") ShowToast();
     }
 
     [DuiCommand]

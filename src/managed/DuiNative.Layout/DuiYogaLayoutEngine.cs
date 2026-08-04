@@ -190,9 +190,11 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
             case "ColorPicker":
             case "KeyCapture":
             case "FilePicker":
+            case "MenuButton":
             case "SearchBar":
             case "Progress":
             case "Spinner":
+            case "EmptyState":
             case "Plot":
             case "LogViewer":
             case "Table":
@@ -208,6 +210,7 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
     private static float DefaultControlHeight(string type) =>
         type == "Text" || type == "Value" ? 24 :
         type == "Progress" ? 28 :
+        type == "EmptyState" ? 150 :
         type == "Plot" ? 160 :
         type == "LogViewer" ? 220 :
         type == "Table" ? 240 :

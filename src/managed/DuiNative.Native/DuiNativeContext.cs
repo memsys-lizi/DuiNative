@@ -85,6 +85,8 @@ public sealed class DuiNativeContext : IDisposable
     public bool ItemActive => NativeMethods.dui_item_active() != 0;
     public bool IsMouseHovering(float x1, float y1, float x2, float y2) =>
         NativeMethods.dui_mouse_hovering_rect(x1, y1, x2, y2) != 0;
+    public bool IsMouseClicked(int button) => NativeMethods.dui_mouse_clicked(button) != 0;
+    public void GetMousePosition(out float x, out float y) => NativeMethods.dui_mouse_position(out x, out y);
     public void GetTextSize(DuiUtf8String text, out float width, out float height) =>
         NativeMethods.dui_text_size(text.Pointer, out width, out height);
     public void DrawFilledRect(float x1, float y1, float x2, float y2, uint color, float rounding) =>
@@ -125,6 +127,7 @@ public sealed class DuiNativeContext : IDisposable
             index,
             selected ? (byte)1 : (byte)0,
             keepPopupOpen ? (byte)1 : (byte)0) != 0;
+    public void ComboSeparator() => NativeMethods.dui_combo_separator();
     public void EndCombo() => NativeMethods.dui_combo_end();
     public bool RangeSlider(
         DuiUtf8String stableId,
