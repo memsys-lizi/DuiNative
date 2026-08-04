@@ -39,6 +39,9 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
     private float _elapsedTime;
     private float _viewportWidth;
     private float _viewportHeight;
+    private int _keyCaptureNodeId = -1;
+    private string? _pendingTooltipText;
+    private DuiRect _pendingTooltipTarget;
 
     public DuiImGuiRenderer(
         DuiDocumentInstance instance,
@@ -62,6 +65,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         _elapsedTime += Math.Max(0, context.DeltaTime);
         _viewportWidth = context.Width;
         _viewportHeight = context.Height;
+        _pendingTooltipText = null;
         _native.BeginFrame(context.Width, context.Height, context.DeltaTime, context.Scale);
         if (_native.BeginSurface(_surfaceId, 0, 0, context.Width, context.Height))
         {
@@ -75,6 +79,7 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             {
                 RenderOverlayTree(root, ref toastIndex);
             }
+            DrawPendingTooltip();
         }
 
         _native.EndSurface();
@@ -111,6 +116,8 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         _treeCaches.Clear();
         foreach (var value in _keyCaches.Values) value.Dispose();
         _keyCaches.Clear();
+        if (_native.KeyCaptureActive) _native.CancelKeyCapture();
+        _keyCaptureNodeId = -1;
     }
 
     private void OnNodeRemoved(int id)
@@ -148,6 +155,11 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         {
             keyCache.Dispose();
             _keyCaches.Remove(id);
+        }
+        if (_keyCaptureNodeId == id)
+        {
+            _native.CancelKeyCapture();
+            _keyCaptureNodeId = -1;
         }
     }
 
@@ -214,6 +226,12 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
             case "ColorPicker":
                 DrawColorPicker(node, rect);
                 break;
+            case "KeyCapture":
+                DrawKeyCapture(node, rect);
+                break;
+            case "FilePicker":
+                DrawFilePicker(node, rect);
+                break;
             case "Progress":
                 DrawProgress(node, rect);
                 break;
@@ -246,6 +264,12 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         foreach (var child in node.Children)
         {
             RenderNode(child, offsetX, offsetY);
+        }
+
+        if (node.Type == "Tooltip" && _native.IsMouseHovering(rect.X, rect.Y, rect.Right, rect.Bottom))
+        {
+            _pendingTooltipText = DuiValue.ToText(node.GetProperty("text"));
+            _pendingTooltipTarget = rect;
         }
 
         node.VisualDirty = false;
@@ -965,6 +989,111 @@ public sealed class DuiImGuiRenderer : IDuiRenderer, IDisposable
         {
             _instance.Invoke(node, "onChange", buffer.ReadChanged());
         }
+    }
+
+    private void DrawKeyCapture(UiNode node, DuiRect rect)
+    {
+        var disabled = IsDisabled(node);
+        var captured = _keyCaptureNodeId == node.Id ? _native.TakeCapturedKey() : null;
+        if (captured != null)
+        {
+            _keyCaptureNodeId = -1;
+            if (!string.Equals(captured, "Escape", StringComparison.Ordinal))
+                _instance.Invoke(node, "onChange", captured);
+        }
+        var capturing = _keyCaptureNodeId == node.Id;
+        var label = DuiValue.ToText(node.GetProperty("label"));
+        var value = capturing
+            ? "请按下新的组合键；Esc 取消"
+            : DuiValue.ToText(node.GetProperty("value"));
+        if (value.Length == 0) value = DuiValue.ToText(node.GetProperty("placeholder"));
+        if (value.Length == 0) value = "点击录入按键";
+        if (label.Length != 0)
+            _native.DrawText(rect.X + 4, rect.Y + 8, disabled ? Theme.MutedText : Theme.Text, Utf8(label));
+        var x = label.Length == 0 ? rect.X : rect.X + 150;
+        var width = label.Length == 0 ? rect.Width : Math.Max(40, rect.Width - 154);
+        _native.BeginDisabled(disabled);
+        _native.SetCursor(x, rect.Y + 2);
+        var clicked = _native.InvisibleButton(NodeId(node.Id), width, Math.Max(28, rect.Height - 4));
+        var hovered = _native.ItemHovered;
+        _native.EndDisabled();
+        _native.DrawFilledRect(x, rect.Y + 2, x + width, rect.Bottom - 2, Theme.PanelRaised, Theme.Radius);
+        _native.DrawRect(
+            x, rect.Y + 2, x + width, rect.Bottom - 2,
+            capturing ? Theme.Accent : hovered ? Theme.BorderHover : Theme.Border,
+            Theme.Radius,
+            capturing ? 2 : 1);
+        _native.DrawText(x + 10, rect.Y + 9, capturing ? Theme.Accent : Theme.Text, Utf8(value));
+        if (clicked && !disabled)
+        {
+            _native.BeginKeyCapture();
+            _keyCaptureNodeId = node.Id;
+        }
+    }
+
+    private void DrawFilePicker(UiNode node, DuiRect rect)
+    {
+        if (!_inputBuffers.TryGetValue(node.Id, out var output))
+        {
+            output = new DuiUtf8InputBuffer();
+            _inputBuffers.Add(node.Id, output);
+        }
+        var available = _native.FileDialogAvailable;
+        var disabled = IsDisabled(node) || !available;
+        var label = DuiValue.ToText(node.GetProperty("label"));
+        var value = DuiValue.ToText(node.GetProperty("value"));
+        var buttonText = DuiValue.ToText(node.GetProperty("buttonText"));
+        if (buttonText.Length == 0) buttonText = "浏览…";
+        var title = DuiValue.ToText(node.GetProperty("dialogTitle"));
+        if (title.Length == 0) title = label.Length == 0 ? "选择文件" : label;
+        if (label.Length != 0)
+            _native.DrawText(rect.X + 4, rect.Y + 8, disabled ? Theme.MutedText : Theme.Text, Utf8(label));
+        var fieldX = label.Length == 0 ? rect.X : rect.X + 150;
+        var fieldWidth = label.Length == 0 ? rect.Width : Math.Max(40, rect.Width - 154);
+        var buttonWidth = Math.Min(88, fieldWidth * 0.35f);
+        _native.DrawFilledRect(
+            fieldX, rect.Y + 2, fieldX + fieldWidth - buttonWidth - 4, rect.Bottom - 2,
+            Theme.PanelRaised, Theme.Radius);
+        _native.DrawRect(
+            fieldX, rect.Y + 2, fieldX + fieldWidth - buttonWidth - 4, rect.Bottom - 2,
+            Theme.Border, Theme.Radius, 1);
+        var shown = value.Length == 0
+            ? !available ? "当前系统未提供文件选择器" : "尚未选择文件"
+            : value;
+        _native.DrawText(fieldX + 9, rect.Y + 9, value.Length == 0 ? Theme.MutedText : Theme.Text, Utf8(shown));
+
+        var buttonX = fieldX + fieldWidth - buttonWidth;
+        _native.BeginDisabled(disabled);
+        _native.SetCursor(buttonX, rect.Y + 2);
+        var clicked = _native.InvisibleButton(NodeId(node.Id), buttonWidth, Math.Max(28, rect.Height - 4));
+        var hovered = _native.ItemHovered;
+        _native.EndDisabled();
+        _native.DrawFilledRect(
+            buttonX, rect.Y + 2, buttonX + buttonWidth, rect.Bottom - 2,
+            hovered ? Theme.AccentMuted : Theme.PanelRaised, Theme.Radius);
+        _native.DrawRect(
+            buttonX, rect.Y + 2, buttonX + buttonWidth, rect.Bottom - 2,
+            hovered ? Theme.BorderHover : Theme.Border, Theme.Radius, 1);
+        _native.DrawText(buttonX + 12, rect.Y + 9, disabled ? Theme.MutedText : Theme.Text, Utf8(buttonText));
+        if (clicked && !disabled && _native.OpenFileDialog(Utf8(title), output))
+        {
+            _instance.Invoke(node, "onChange", output.ReadChanged());
+        }
+    }
+
+    private void DrawPendingTooltip()
+    {
+        if (string.IsNullOrEmpty(_pendingTooltipText)) return;
+        var text = Utf8(_pendingTooltipText!);
+        _native.GetTextSize(text, out var textWidth, out var textHeight);
+        var width = Math.Min(_viewportWidth - 16, textWidth + 20);
+        var height = textHeight + 16;
+        var x = Math.Min(_viewportWidth - width - 8, _pendingTooltipTarget.X + 18);
+        var y = _pendingTooltipTarget.Bottom + 8;
+        if (y + height > _viewportHeight - 8) y = Math.Max(8, _pendingTooltipTarget.Y - height - 8);
+        _native.DrawFilledRect(x, y, x + width, y + height, Theme.PanelRaised, Theme.Radius);
+        _native.DrawRect(x, y, x + width, y + height, Theme.BorderHover, Theme.Radius, 1);
+        _native.DrawText(x + 10, y + 8, Theme.Text, text);
     }
 
     private void DrawHeading(UiNode node, DuiRect rect)

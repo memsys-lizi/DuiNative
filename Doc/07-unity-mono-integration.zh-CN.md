@@ -32,6 +32,15 @@ var host = DuiUnityHostBehaviour.Create();
 host.OpenFile(duibPath, modelAdapter, hotReload: true);
 ```
 
+## 游戏输入拦截
+
+宿主提供两个状态：
+
+- `CapturesMouse`：当前 UI 需要鼠标。
+- `CapturesKeyboard`：当前 UI 需要键盘，或者正在录入快捷键。
+
+游戏接入层应在这两个状态为 `true` 时阻止同一输入继续触发游戏操作。DuiNative 已经准确产生状态，但无法用一种通用方式修改所有游戏各自的输入代码；ADOFAI 的实际阻断效果、新旧 Unity 输入系统和手柄仍需按兼容矩阵继续验证。
+
 `Toggle()` 可以切换显示。`CapturesMouse` 和 `CapturesKeyboard` 表示 UI 是否希望独占当前输入。
 
 ## 输入和渲染现状

@@ -28,6 +28,8 @@ public sealed class DuiNativeContext : IDisposable
 
     public bool WantsCaptureMouse => NativeMethods.dui_wants_capture_mouse() != 0;
     public bool WantsCaptureKeyboard => NativeMethods.dui_wants_capture_keyboard() != 0;
+    public bool KeyCaptureActive => NativeMethods.dui_key_capture_active(_handle) != 0;
+    public bool FileDialogAvailable => NativeMethods.dui_file_dialog_available() != 0;
     public int DrawListCount => NativeMethods.dui_draw_list_count();
 
     public bool BeginSurface(DuiUtf8String stableId, float x, float y, float width, float height)
@@ -81,6 +83,10 @@ public sealed class DuiNativeContext : IDisposable
     public void EndDisabled() => NativeMethods.dui_end_disabled();
     public bool ItemHovered => NativeMethods.dui_item_hovered() != 0;
     public bool ItemActive => NativeMethods.dui_item_active() != 0;
+    public bool IsMouseHovering(float x1, float y1, float x2, float y2) =>
+        NativeMethods.dui_mouse_hovering_rect(x1, y1, x2, y2) != 0;
+    public void GetTextSize(DuiUtf8String text, out float width, out float height) =>
+        NativeMethods.dui_text_size(text.Pointer, out width, out height);
     public void DrawFilledRect(float x1, float y1, float x2, float y2, uint color, float rounding) =>
         NativeMethods.dui_draw_rect_filled(x1, y1, x2, y2, color, rounding);
     public void DrawRect(float x1, float y1, float x2, float y2, uint color, float rounding, float thickness) =>
@@ -212,6 +218,38 @@ public sealed class DuiNativeContext : IDisposable
         NativeMethods.dui_input_mouse_wheel(horizontal, vertical);
     public void AddKey(int imguiKey, bool down) =>
         NativeMethods.dui_input_key(imguiKey, down ? (byte)1 : (byte)0);
+    public void BeginKeyCapture()
+    {
+        ThrowIfDisposed();
+        NativeMethods.dui_key_capture_begin(_handle);
+    }
+    public void CancelKeyCapture()
+    {
+        ThrowIfDisposed();
+        NativeMethods.dui_key_capture_cancel(_handle);
+    }
+    public void SubmitCapturedKey(string gesture)
+    {
+        ThrowIfDisposed();
+        using (var value = new DuiUtf8String(gesture))
+        {
+            NativeMethods.dui_key_capture_submit(_handle, value.Pointer);
+        }
+    }
+    public string? TakeCapturedKey()
+    {
+        ThrowIfDisposed();
+        var pointer = NativeMethods.dui_key_capture_take(_handle);
+        return pointer == IntPtr.Zero ? null : Marshal.PtrToStringAnsi(pointer);
+    }
+    public bool OpenFileDialog(DuiUtf8String title, DuiUtf8InputBuffer output)
+    {
+        ThrowIfDisposed();
+        return NativeMethods.dui_open_file_dialog(
+            title.Pointer,
+            output.Pointer,
+            new UIntPtr((uint)output.Capacity)) != 0;
+    }
     public unsafe void AddText(string text)
     {
         var bytes = Encoding.UTF8.GetBytes(text + "\0");

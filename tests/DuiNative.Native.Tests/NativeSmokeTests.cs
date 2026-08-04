@@ -13,6 +13,7 @@ public sealed class NativeSmokeTests
     {
         using var context = new DuiNativeContext();
         Assert.False(string.IsNullOrWhiteSpace(context.DearImGuiVersion));
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) Assert.True(context.FileDialogAvailable);
 
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
@@ -25,6 +26,12 @@ public sealed class NativeSmokeTests
         Assert.True(atlas.Height > 0);
         Assert.Equal(4, atlas.BytesPerPixel);
         context.SetFontTexture(1);
+        context.BeginKeyCapture();
+        Assert.True(context.KeyCaptureActive);
+        context.SubmitCapturedKey("Ctrl+K");
+        Assert.False(context.KeyCaptureActive);
+        Assert.Equal("Ctrl+K", context.TakeCapturedKey());
+        Assert.Null(context.TakeCapturedKey());
 
         context.BeginFrame(800, 600, 1f / 60f, 1);
         using var surfaceId = new DuiUtf8String("DuiNative.Native.Tests");
@@ -32,6 +39,9 @@ public sealed class NativeSmokeTests
         context.BeginSurface(surfaceId, 0, 0, 800, 600);
         context.DrawFilledRect(10, 10, 220, 60, 0xff332211, 8);
         context.DrawText(20, 20, 0xffffffff, text);
+        context.GetTextSize(text, out var textWidth, out var textHeight);
+        Assert.True(textWidth > 0);
+        Assert.True(textHeight > 0);
         using (var inputId = new DuiUtf8String("##native-input"))
         using (var input = new DuiUtf8InputBuffer())
         {

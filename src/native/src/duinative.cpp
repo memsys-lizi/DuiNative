@@ -5,9 +5,18 @@
 
 #include <cmath>
 #include <new>
+#include <string>
+
+#if defined(_WIN32)
+#include <windows.h>
+#include <shobjidl.h>
+#endif
 
 struct DuiNativeContext {
     ImGuiContext* imgui;
+    bool key_capture_active;
+    bool key_capture_has_result;
+    std::string key_capture_result;
 };
 
 struct DuiLayoutNode {
@@ -33,6 +42,18 @@ YGEdge yoga_edge(int32_t edge) {
     }
     return static_cast<YGEdge>(edge);
 }
+
+#if defined(_WIN32)
+std::wstring utf8_to_wide(const char* value) {
+    if (value == nullptr || value[0] == '\0') return std::wstring();
+    const auto length = MultiByteToWideChar(CP_UTF8, 0, value, -1, nullptr, 0);
+    if (length <= 1) return std::wstring();
+    std::wstring result(static_cast<size_t>(length), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, value, -1, result.data(), length);
+    result.resize(static_cast<size_t>(length - 1));
+    return result;
+}
+#endif
 }
 
 uint32_t dui_native_abi_version() {
@@ -111,6 +132,92 @@ void dui_input_text_utf8(const char* text) {
     if (text != nullptr) {
         ImGui::GetIO().AddInputCharactersUTF8(text);
     }
+}
+
+void dui_key_capture_begin(DuiNativeContext* context) {
+    if (context == nullptr) return;
+    context->key_capture_result.clear();
+    context->key_capture_has_result = false;
+    context->key_capture_active = true;
+}
+
+void dui_key_capture_cancel(DuiNativeContext* context) {
+    if (context == nullptr) return;
+    context->key_capture_active = false;
+    context->key_capture_has_result = false;
+    context->key_capture_result.clear();
+}
+
+uint8_t dui_key_capture_active(const DuiNativeContext* context) {
+    return context != nullptr && context->key_capture_active ? 1 : 0;
+}
+
+void dui_key_capture_submit(DuiNativeContext* context, const char* gesture) {
+    if (context == nullptr || !context->key_capture_active || gesture == nullptr || gesture[0] == '\0') return;
+    context->key_capture_result = gesture;
+    context->key_capture_has_result = true;
+    context->key_capture_active = false;
+}
+
+const char* dui_key_capture_take(DuiNativeContext* context) {
+    if (context == nullptr || !context->key_capture_has_result) return nullptr;
+    context->key_capture_has_result = false;
+    return context->key_capture_result.c_str();
+}
+
+uint8_t dui_file_dialog_available() {
+#if defined(_WIN32)
+    return 1;
+#else
+    return 0;
+#endif
+}
+
+uint8_t dui_open_file_dialog(const char* title, char* output, size_t output_capacity) {
+    if (output == nullptr || output_capacity < 2) return 0;
+    output[0] = '\0';
+#if defined(_WIN32)
+    const auto initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    const auto should_uninitialize = SUCCEEDED(initialized);
+    IFileOpenDialog* dialog = nullptr;
+    auto result = CoCreateInstance(
+        CLSID_FileOpenDialog,
+        nullptr,
+        CLSCTX_INPROC_SERVER,
+        IID_PPV_ARGS(&dialog));
+    if (FAILED(result) || dialog == nullptr) {
+        if (should_uninitialize) CoUninitialize();
+        return 0;
+    }
+    const auto wide_title = utf8_to_wide(title);
+    if (!wide_title.empty()) dialog->SetTitle(wide_title.c_str());
+    result = dialog->Show(nullptr);
+    if (SUCCEEDED(result)) {
+        IShellItem* item = nullptr;
+        result = dialog->GetResult(&item);
+        if (SUCCEEDED(result) && item != nullptr) {
+            PWSTR path = nullptr;
+            result = item->GetDisplayName(SIGDN_FILESYSPATH, &path);
+            if (SUCCEEDED(result) && path != nullptr) {
+                const auto bytes = WideCharToMultiByte(CP_UTF8, 0, path, -1, nullptr, 0, nullptr, nullptr);
+                if (bytes > 0 && static_cast<size_t>(bytes) <= output_capacity) {
+                    WideCharToMultiByte(
+                        CP_UTF8, 0, path, -1, output, static_cast<int>(output_capacity), nullptr, nullptr);
+                } else {
+                    result = HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER);
+                }
+                CoTaskMemFree(path);
+            }
+            item->Release();
+        }
+    }
+    dialog->Release();
+    if (should_uninitialize) CoUninitialize();
+    return SUCCEEDED(result) && output[0] != '\0' ? 1 : 0;
+#else
+    (void)title;
+    return 0;
+#endif
 }
 
 uint8_t dui_wants_capture_mouse() {
@@ -218,6 +325,10 @@ uint8_t dui_item_hovered() {
 
 uint8_t dui_item_active() {
     return ImGui::IsItemActive() ? 1 : 0;
+}
+
+uint8_t dui_mouse_hovering_rect(float x1, float y1, float x2, float y2) {
+    return ImGui::IsMouseHoveringRect(ImVec2(x1, y1), ImVec2(x2, y2), true) ? 1 : 0;
 }
 
 void dui_text_size(const char* text, float* width, float* height) {

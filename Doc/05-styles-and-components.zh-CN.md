@@ -217,6 +217,33 @@ Section:hover {
 
 `Tree` 使用稳定节点 id 保存展开状态，并只绘制展开后可见的行。`KeyViewer` 会显示按键名、是否按下和累计按下次数。对应 C# 数据建立方法见 [C# 数据与操作](04-csharp-models-and-commands.zh-CN.md#树和按键状态)。
 
+## 按键录入、文件选择和悬停提示
+
+```tsx
+<KeyCapture
+  label="打开菜单"
+  value={model.menuHotkey}
+  onChange={command.setMenuHotkey}
+/>
+
+<FilePicker
+  label="导入配置"
+  value={model.importFile}
+  dialogTitle="选择配置文件"
+  onChange={command.setImportFile}
+/>
+
+<Tooltip text="这里只修改 Mod 配置，不会修改游戏存档。">
+  <Button text="应用配置" onClick={command.apply} />
+</Tooltip>
+```
+
+点击 `KeyCapture` 后，下一次非修饰键会被记录；Ctrl、Shift、Alt 和 Super 会和主键组成例如 `Ctrl+Shift+K` 的稳定字符串。单独按 Esc 会取消本次录入。录入期间宿主的 `CapturesKeyboard` 会保持为 `true`，让游戏适配层知道应当拦截键盘。
+
+`FilePicker` 不允许 TSX 自己读取目录。玩家点击后由原生系统对话框返回一个路径，再通过 `onChange` 交给 C#；真正读取、验证文件仍由 Mod 决定。当前 Windows 原生对话框已经接通，Linux 和 macOS 的原生选择器仍在跨平台阶段，因此对应平台会显示不可用状态，而不是尝试执行不可靠的外部命令。
+
+`Tooltip` 会在鼠标停在其子组件范围时显示，并在所有普通页面和浮层之后绘制，避免被相邻组件盖住。当前支持单行提示；延迟显示、自动换行、键盘触发和无障碍说明尚未完成。
+
 `TextInput` 和 `SearchBar` 已接入 Dear ImGui 的原生 UTF-8 文本编辑，并通过 `onChange` 把新文字传给 C# 或页面局部状态。文字没有变化时会复用原生缓冲区，不会每帧重新生成托管字符串。中文输入法“已经确认的文字”可以进入输入框；拼音仍在选择期间的组合文字显示与候选窗口位置尚未完成实机验收。
 
 ## 参考截图风格怎样实现

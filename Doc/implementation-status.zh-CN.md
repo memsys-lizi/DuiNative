@@ -17,13 +17,14 @@
 - 受 C# 状态控制的可折叠 `Section` / `NavigationGroup`、居中遮罩 `Dialog` 和右上角堆叠 `Toast`；浮层不会占用正文布局空间。
 - 固定容量 `DuiPlotBuffer` / `DuiLogBuffer`、自定义高频数据源接口、直接绘制的 `Plot` 和只读取可见行的 `LogViewer`。
 - 直接读取 `DuiList<T>` 的裁剪表格、按稳定 id 展开的树，以及固定按键集合和无分配状态更新的 `KeyViewer`。
+- 下一按键及 Ctrl/Shift/Alt/Super 组合录入、单独 Esc 取消、录入期间键盘捕获状态、Windows 原生文件选择器和鼠标悬停提示。
 - CLI、MSBuild、LSP、VS Code 扩展源码、Rider 插件源码、三平台 CI 和 SBOM 生成。
 
 ## 仍必须完成后才能发布 1.0.0
 
 - `<VirtualList>` 在 ADOFAI 中的滚动、裁剪、输入和长期内存实机验收，以及嵌套列表和列表项内部信号的完整传播。
 - 其余正式组件的交互、对话框焦点循环与 Escape 操作、键盘导航与无障碍状态、动画，以及表格排序/编辑、多曲线/提示/搜索等高级数据功能。
-- 中文输入法尚未确认的组合文本、新 Input System、手柄、剪贴板跨平台实测及通用输入拦截。
+- 中文输入法尚未确认的组合文本、新 Input System、手柄、剪贴板、Linux/macOS 原生文件选择器跨平台实测及通用输入拦截。
 - Built-in/URP/HDRP 三套真实背景模糊与安全退化的完整矩阵。
 - 多 Mod 注册、卸载、字体/纹理共享、错误隔离和大版本并存压力测试。
 - 独立原生预览器、完整组件树/样式/性能检查器，以及 Rider 插件的实际 IDE 打包测试。

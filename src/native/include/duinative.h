@@ -58,6 +58,16 @@ DUINATIVE_API void dui_input_mouse_button(int32_t button, uint8_t down);
 DUINATIVE_API void dui_input_mouse_wheel(float horizontal, float vertical);
 DUINATIVE_API void dui_input_key(int32_t imgui_key, uint8_t down);
 DUINATIVE_API void dui_input_text_utf8(const char* text);
+DUINATIVE_API void dui_key_capture_begin(DuiNativeContext* context);
+DUINATIVE_API void dui_key_capture_cancel(DuiNativeContext* context);
+DUINATIVE_API uint8_t dui_key_capture_active(const DuiNativeContext* context);
+DUINATIVE_API void dui_key_capture_submit(DuiNativeContext* context, const char* gesture);
+DUINATIVE_API const char* dui_key_capture_take(DuiNativeContext* context);
+DUINATIVE_API uint8_t dui_file_dialog_available(void);
+DUINATIVE_API uint8_t dui_open_file_dialog(
+    const char* title,
+    char* output,
+    size_t output_capacity);
 DUINATIVE_API uint8_t dui_wants_capture_mouse(void);
 DUINATIVE_API uint8_t dui_wants_capture_keyboard(void);
 DUINATIVE_API uint8_t dui_surface_begin(const char* stable_id, float x, float y, float width, float height);
@@ -89,6 +99,7 @@ DUINATIVE_API void dui_begin_disabled(uint8_t disabled);
 DUINATIVE_API void dui_end_disabled(void);
 DUINATIVE_API uint8_t dui_item_hovered(void);
 DUINATIVE_API uint8_t dui_item_active(void);
+DUINATIVE_API uint8_t dui_mouse_hovering_rect(float x1, float y1, float x2, float y2);
 DUINATIVE_API void dui_text_size(const char* text, float* width, float* height);
 DUINATIVE_API void dui_draw_push_clip(float x1, float y1, float x2, float y2);
 DUINATIVE_API void dui_draw_pop_clip(void);

@@ -27,7 +27,8 @@ public sealed class DuiUnityHostBehaviour : MonoBehaviour
     public static DuiUnityHostBehaviour? Instance { get; private set; }
     public bool IsOpen { get; private set; }
     public bool CapturesMouse => IsOpen && (_native?.WantsCaptureMouse ?? false);
-    public bool CapturesKeyboard => IsOpen && (_native?.WantsCaptureKeyboard ?? false);
+    public bool CapturesKeyboard => IsOpen &&
+        ((_native?.WantsCaptureKeyboard ?? false) || (_native?.KeyCaptureActive ?? false));
     public event Action<string>? HotReloaded;
     public event Action<Exception>? HotReloadFailed;
     public event Action<Exception>? RuntimeFailed;
@@ -86,7 +87,7 @@ public sealed class DuiUnityHostBehaviour : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.F8))
+        if (!(_native?.KeyCaptureActive ?? false) && Input.GetKeyDown(KeyCode.F8))
         {
             Toggle();
         }

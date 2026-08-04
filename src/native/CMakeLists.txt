@@ -43,6 +43,9 @@ target_include_directories(duinative_native_v1
   PRIVATE "${DUINATIVE_CIMGUI_DIR}" "${IMGUI_DIR}" "${DUINATIVE_YOGA_DIR}"
 )
 target_link_libraries(duinative_native_v1 PRIVATE yogacore)
+if(WIN32)
+  target_link_libraries(duinative_native_v1 PRIVATE ole32 shell32 uuid)
+endif()
 
 if(MSVC)
   target_compile_options(duinative_native_v1 PRIVATE /W4 /permissive- /EHsc)

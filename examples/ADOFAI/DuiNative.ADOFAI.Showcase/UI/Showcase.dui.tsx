@@ -3,9 +3,11 @@ import {
   Button,
   ColorPicker,
   Dialog,
+  FilePicker,
   For,
   If,
   KeyViewer,
+  KeyCapture,
   MultiSelect,
   LogViewer,
   NumberInput,
@@ -25,6 +27,7 @@ import {
   Text,
   Toast,
   Toggle,
+  Tooltip,
   Tree,
   VirtualList,
   css,
@@ -56,6 +59,8 @@ interface ShowcaseModel {
   readonly selectedMetric: number;
   readonly componentTree: DuiTreeSource;
   readonly keyStates: DuiKeySource;
+  readonly menuHotkey: string;
+  readonly importedFile: string;
   readonly status: string;
   readonly metrics: readonly Readonly<{
     id: number;
@@ -85,6 +90,8 @@ interface ShowcaseCommands {
   readonly setTelemetryOpen: DuiCommand<readonly [value: boolean]>;
   readonly setDataComponentsOpen: DuiCommand<readonly [value: boolean]>;
   readonly setSelectedMetric: DuiCommand<readonly [value: string | number]>;
+  readonly setMenuHotkey: DuiCommand<readonly [value: string]>;
+  readonly setImportedFile: DuiCommand<readonly [value: string]>;
   readonly exportConfiguration: DuiCommand<readonly []>;
 }
 
@@ -172,6 +179,17 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
             onChange={command.setAdvanced}
           />
           <If when={model.advanced}>
+            <KeyCapture
+              label="菜单快捷键"
+              value={model.menuHotkey}
+              onChange={command.setMenuHotkey}
+            />
+            <FilePicker
+              label="导入配置文件"
+              value={model.importedFile}
+              dialogTitle="选择 DuiNative 演示配置"
+              onChange={command.setImportedFile}
+            />
             <RangeSlider
               label="速度生效区间"
               min={100}
@@ -206,7 +224,9 @@ export default defineView<ShowcaseModel, ShowcaseCommands>(({ model, command, lo
             onClick={command.exportConfiguration}
           />
           <Button text="打开原生对话框" onClick={command.openDialog} />
-          <Button text="显示右上角通知" onClick={command.showToast} />
+          <Tooltip text="通知由 C# 状态控制，不会在游戏端执行 JavaScript。">
+            <Button text="显示右上角通知" onClick={command.showToast} />
+          </Tooltip>
           <Progress label="资源载入进度" min={0} max={1} value={model.loadProgress} />
           <Row>
             <Spinner />

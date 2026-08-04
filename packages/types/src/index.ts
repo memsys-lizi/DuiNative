@@ -220,6 +220,19 @@ interface KeyViewerProps extends CommonProps {
   cellHeight?: number;
 }
 
+interface KeyCaptureProps extends ValueProps<string> {
+  placeholder?: string;
+}
+
+interface TooltipProps extends CommonProps {
+  text: string;
+}
+
+interface FilePickerProps extends ValueProps<string> {
+  buttonText?: string;
+  dialogTitle?: string;
+}
+
 interface InputProps extends ValueProps<string> {
   placeholder?: string;
   error?: string | null;
@@ -256,9 +269,9 @@ export const TextInput = component<InputProps>("TextInput");
 export const Select = component<SelectProps>("Select");
 export const MultiSelect = component<MultiSelectProps>("MultiSelect");
 export const ColorPicker = component<ValueProps<string>>("ColorPicker");
-export const KeyCapture = component<ValueProps<string>>("KeyCapture");
-export const FilePicker = component<ValueProps<string>>("FilePicker");
-export const Tooltip = component<TextProps>("Tooltip");
+export const KeyCapture = component<KeyCaptureProps>("KeyCapture");
+export const FilePicker = component<FilePickerProps>("FilePicker");
+export const Tooltip = component<TooltipProps>("Tooltip");
 export const Toast = component<ToastProps>("Toast");
 export const Dialog = component<DialogProps>("Dialog");
 export const ContextMenu = component<ContainerProps>("ContextMenu");

@@ -188,6 +188,8 @@ public sealed class DuiYogaLayoutEngine : IDuiLayoutEngine, IDisposable
             case "Select":
             case "MultiSelect":
             case "ColorPicker":
+            case "KeyCapture":
+            case "FilePicker":
             case "SearchBar":
             case "Progress":
             case "Spinner":

@@ -44,6 +44,27 @@ internal static class NativeMethods
     internal static extern void dui_input_text_utf8(IntPtr text);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_key_capture_begin(IntPtr context);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_key_capture_cancel(IntPtr context);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_key_capture_active(IntPtr context);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_key_capture_submit(IntPtr context, IntPtr gesture);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern IntPtr dui_key_capture_take(IntPtr context);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_file_dialog_available();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_open_file_dialog(IntPtr title, IntPtr output, UIntPtr outputCapacity);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern byte dui_wants_capture_mouse();
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
@@ -105,6 +126,12 @@ internal static class NativeMethods
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern byte dui_item_active();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern byte dui_mouse_hovering_rect(float x1, float y1, float x2, float y2);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void dui_text_size(IntPtr text, out float width, out float height);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void dui_draw_rect_filled(

@@ -42,6 +42,8 @@ public sealed class ShowcaseModel
             new DuiKeyDefinition(5, "K"),
             new DuiKeyDefinition(6, "L"),
             new DuiKeyDefinition(7, "Shift"));
+        MenuHotkey = new DuiSignal<string>("F8");
+        ImportedFile = new DuiSignal<string>(string.Empty);
         Status = new DuiSignal<string>("DuiNative 已连接到 ADOFAI");
         Metrics = new DuiList<ShowcaseMetric>();
         Metrics.Add(new ShowcaseMetric(1, "运行时", "C# / Yoga / Dear ImGui"));
@@ -73,6 +75,8 @@ public sealed class ShowcaseModel
     [DuiValue] public DuiSignal<int> SelectedMetric { get; }
     [DuiValue] public DuiTreeBuffer ComponentTree { get; }
     [DuiValue] public DuiKeyBuffer KeyStates { get; }
+    [DuiValue] public DuiSignal<string> MenuHotkey { get; }
+    [DuiValue] public DuiSignal<string> ImportedFile { get; }
     [DuiValue] public DuiSignal<string> Status { get; }
     [DuiValue] public DuiList<ShowcaseMetric> Metrics { get; }
     [DuiValue] public DuiList<ShowcaseLogEntry> LogEntries { get; }
@@ -179,6 +183,20 @@ public sealed class ShowcaseModel
     public void SetSelectedMetric(int value)
     {
         SelectedMetric.Value = value;
+    }
+
+    [DuiCommand]
+    public void SetMenuHotkey(string value)
+    {
+        MenuHotkey.Value = value;
+        Status.Value = "菜单快捷键已修改为 " + value;
+    }
+
+    [DuiCommand]
+    public void SetImportedFile(string value)
+    {
+        ImportedFile.Value = value;
+        Status.Value = "已选择配置文件";
     }
 
     public void RecordFrame(float milliseconds)
